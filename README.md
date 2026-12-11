@@ -21,7 +21,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-To publish it, turn on GitHub Pages for the branch (Settings → Pages → Deploy from a branch → `/ (root)`).
+It's published by `.github/workflows/deploy.yml` on every push to `main`. That needs Settings → Pages → Source set to **GitHub Actions**.
 
 ## Files
 
@@ -32,6 +32,8 @@ To publish it, turn on GitHub Pages for the branch (Settings → Pages → Deplo
 | `ui.js` | Theme menu, keyboard shortcuts sheet, swipe, and Back-closes-overlay (adapted from Tutor's) |
 | `data/cards.json` | Every card (3,004) with its prints (5,153), about 1 MB, 145 KB gzipped |
 | `tools/build_data.py` | Rebuilds `data/cards.json` |
+| `tools/fetch_images.py` | Downloads every card image to `img/cards/` as WebP (the deploy workflow runs it) |
+| `.github/workflows/deploy.yml` | Fetches the images and publishes the site to GitHub Pages |
 | `img/` | The log pose icon |
 
 ## Updating the cards
@@ -43,7 +45,11 @@ git clone --depth 1 https://github.com/buhbbl/punk-records /tmp/punk-records
 python3 tools/build_data.py /tmp/punk-records/english
 ```
 
-Card images load straight from the official card list site, `en.onepiece-cardgame.com`. If one can't load, the tile shows a text version of the card instead.
+## Card images
+
+The official card list site (`en.onepiece-cardgame.com`) won't show its images on other sites, so the deploy workflow downloads each one, shrinks it to a 600px WebP and publishes it with the page. The workflow keeps the images in its cache, so later runs only fetch new prints. The images aren't committed to the repository (`img/cards/` is ignored).
+
+The page tries `img/cards/<id>.webp` first, then the official URL, and if both fail it shows a text version of the card. Locally, run `python3 tools/fetch_images.py` once to get the images.
 
 ## Notes
 

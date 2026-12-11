@@ -16,7 +16,6 @@
 <meta property="og:title" content="Log Pose: search every One Piece card">
 <meta property="og:description" content="A fast, good-looking card browser for the ONE PIECE CARD GAME.">
 <meta property="og:type" content="website">
-<link rel="preconnect" href="https://en.onepiece-cardgame.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
@@ -731,7 +730,10 @@ button.kw:hover { filter: brightness(1.12); }
 /* ============================================================
    Constants
    ============================================================ */
-const IMG = (id) => `https://en.onepiece-cardgame.com/images/cardlist/card/${id}.png`;
+// Card images: our own copy (the deploy workflow fetches them), then the official site, then the text card
+const IMG = (id) => `img/cards/${id}.webp`;
+const IMG_OFFICIAL = (id) => `https://en.onepiece-cardgame.com/images/cardlist/card/${id}.png`;
+const LOCAL_IMG = /(?:^|\/)img\/cards\/([^/]+)\.webp$/;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const narrow = matchMedia('(max-width: 900px)');
@@ -1760,7 +1762,9 @@ function bindResults() {
   document.addEventListener('error', (e) => {
     const t = e.target;
     if (t.tagName !== 'IMG') return;
-    if (t === E.peek) { t.dataset.bad = t.getAttribute('src'); hidePeek(); return; }
+    const local = LOCAL_IMG.exec(t.getAttribute('src') || '');
+    if (local) { t.src = IMG_OFFICIAL(local[1]); return; }
+    if (t === E.peek) { t.dataset.bad = t.dataset.want; hidePeek(); return; }
     if (!t.parentElement) return;
     if (t.parentElement.classList.contains('tile-art') || t.parentElement.classList.contains('face')) t.parentElement.classList.add('failed');
     if (t.parentElement.classList.contains('pthumb')) t.remove();
@@ -1769,8 +1773,8 @@ function bindResults() {
     if (!finePointer.matches || S.view !== 'list') return;
     const row = e.target.closest('a.row');
     if (!row || !row.dataset.img) return;
-    if (E.peek.getAttribute('src') !== row.dataset.img) E.peek.src = row.dataset.img;
     if (E.peek.dataset.bad === row.dataset.img) return;
+    if (E.peek.dataset.want !== row.dataset.img) { E.peek.dataset.want = row.dataset.img; E.peek.src = row.dataset.img; }
     E.peek.classList.add('on');
     placePeek(e);
   });

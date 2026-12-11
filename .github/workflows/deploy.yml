@@ -1,0 +1,59 @@
+# Publishes the site to GitHub Pages, with every card image fetched and served from here.
+# Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions".
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install pillow
+
+      # Images already fetched by an earlier run come back from the cache; only new prints are downloaded
+      - uses: actions/cache@v4
+        with:
+          path: img/cards
+          key: card-images-${{ hashFiles('data/cards.json') }}
+          restore-keys: card-images-
+
+      - name: Fetch card images
+        run: python3 tools/fetch_images.py
+
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp index.html theme.css ui.js _site/
+          cp -r data img _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
