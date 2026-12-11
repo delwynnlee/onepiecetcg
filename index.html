@@ -730,10 +730,7 @@ button.kw:hover { filter: brightness(1.12); }
 /* ============================================================
    Constants
    ============================================================ */
-// Card images: our own copy (the deploy workflow fetches them), then the official site, then the text card
-const IMG = (id) => `img/cards/${id}.webp`;
-const IMG_OFFICIAL = (id) => `https://en.onepiece-cardgame.com/images/cardlist/card/${id}.png`;
-const LOCAL_IMG = /(?:^|\/)img\/cards\/([^/]+)\.webp$/;
+const IMG = (id) => `https://static.dotgg.gg/onepiece/card/${encodeURIComponent(id)}.webp`;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const narrow = matchMedia('(max-width: 900px)');
@@ -1762,8 +1759,6 @@ function bindResults() {
   document.addEventListener('error', (e) => {
     const t = e.target;
     if (t.tagName !== 'IMG') return;
-    const local = LOCAL_IMG.exec(t.getAttribute('src') || '');
-    if (local) { t.src = IMG_OFFICIAL(local[1]); return; }
     if (t === E.peek) { t.dataset.bad = t.dataset.want; hidePeek(); return; }
     if (!t.parentElement) return;
     if (t.parentElement.classList.contains('tile-art') || t.parentElement.classList.contains('face')) t.parentElement.classList.add('failed');

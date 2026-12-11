@@ -32,8 +32,7 @@ It's published by `.github/workflows/deploy.yml` on every push to `main`. That n
 | `ui.js` | Theme menu, keyboard shortcuts sheet, swipe, and Back-closes-overlay (adapted from Tutor's) |
 | `data/cards.json` | Every card (3,004) with its prints (5,153), about 1 MB, 145 KB gzipped |
 | `tools/build_data.py` | Rebuilds `data/cards.json` |
-| `tools/fetch_images.py` | Downloads every card image to `img/cards/` as WebP (the deploy workflow runs it) |
-| `.github/workflows/deploy.yml` | Fetches the images and publishes the site to GitHub Pages |
+| `.github/workflows/deploy.yml` | Publishes the static site to GitHub Pages |
 | `img/` | The log pose icon |
 
 ## Updating the cards
@@ -47,9 +46,9 @@ python3 tools/build_data.py /tmp/punk-records/english
 
 ## Card images
 
-The official card list site (`en.onepiece-cardgame.com`) won't show its images on other sites, so the deploy workflow downloads each one, shrinks it to a 600px WebP and publishes it with the page. The workflow keeps the images in its cache, so later runs only fetch new prints. The images aren't committed to the repository (`img/cards/` is ignored).
+The browser loads each print directly from [DotGG](https://onepiece.gg/) at `https://static.dotgg.gg/onepiece/card/<print-id>.webp`. Grid images and print thumbnails load as they approach the viewport. List previews load on hover, and opening a card loads the selected print immediately.
 
-The page tries `img/cards/<id>.webp` first, then the official URL, and if both fail it shows a text version of the card. Locally, run `python3 tools/fetch_images.py` once to get the images.
+If an image is unavailable, the grid and inspector show the text version of the card. Development and deployment require no image download step.
 
 ## Notes
 
