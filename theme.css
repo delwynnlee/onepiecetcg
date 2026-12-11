@@ -1,0 +1,208 @@
+/* Log Pose's two looks: a night sea and a wanted-poster day. Adapted from Tutor's theme.
+   Both use the same layers, from the page up:
+     --bg       the page
+     --sunken   wells you type in (search boxes, segmented tracks)
+     --surface  panels and tiles that sit on the page
+     --overlay  dialogs and sheets that float over everything
+     --raised   buttons and other things you press
+   Each layer gets an edge (--line), a lit top edge (--hi) and a shadow (--sh-1..3) so it reads as a separate object,
+   and the colors exist as "r g b" triples (--bg-rgb...) for translucent versions: rgb(var(--bg-rgb) / .9).
+   ui.js sets <html data-theme="dark|light"> before the page draws. */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1520; --bg-rgb: 15 21 32;
+  --sunken: #0a0f17; --sunken-rgb: 10 15 23;
+  --surface: #172131; --surface-rgb: 23 33 49;
+  --overlay: #1b2639; --overlay-rgb: 27 38 57;
+  --raised: #243149; --raised-rgb: 36 49 73;
+  --raised-2: #2c3b57;
+  --text: #f4ecdb; --text-rgb: 244 236 219;
+  --muted: #b5bfcf;
+  --faint: #8893a8;
+  --hover: rgb(var(--text-rgb) / .07);
+  --line: rgb(var(--text-rgb) / .13);
+  --line-strong: rgb(var(--text-rgb) / .27);
+  --hi: rgb(255 255 255 / .075);
+  --accent: #f2c14e;
+  --accent-soft: rgb(242 193 78 / .24);
+  --brand: #e8483a;
+  --sh-1: inset 0 1px 0 var(--hi), 0 1px 1px rgb(0 0 0 / .5), 0 2px 6px rgb(0 0 0 / .28);
+  --sh-2: inset 0 1px 0 var(--hi), 0 2px 4px rgb(0 0 0 / .35), 0 10px 26px rgb(0 0 0 / .32);
+  --sh-3: inset 0 1px 0 var(--hi), 0 24px 70px rgb(0 0 0 / .62);
+  --sh-in: inset 0 2px 4px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(0 0 0 / .3);
+  --btn: linear-gradient(180deg, #2a3852, #1f2a3e);
+  --btn-hover: linear-gradient(180deg, #33445f, #26324a);
+  --btn-press: linear-gradient(180deg, #19222f, #212c40);
+  --solid: #f4e6c4;
+  --solid-grad: linear-gradient(180deg, #fff6df, #e8d3a3);
+  --solid-hover: linear-gradient(180deg, #fffaee, #efdcb3);
+  --on-solid: #141b28;
+  --sh-lift: inset 0 1px 0 var(--hi), 0 6px 12px rgb(0 0 0 / .32), 0 18px 40px rgb(0 0 0 / .34);
+  --sh-bar: 0 1px 0 rgb(0 0 0 / .5), 0 6px 18px rgb(0 0 0 / .22);
+  --well: rgb(var(--text-rgb) / .055);
+  --scrim: rgb(4 7 12 / .74);
+  --chrome: rgb(var(--bg-rgb) / .9);
+  --drop: rgb(0 0 0 / .75);
+  --glow: rgb(76 140 210 / .14);
+  --glow-2: rgb(242 193 78 / .06);
+  --grain-op: .5;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* The six card colors, multicolor, and the rarities */
+  --red: #f0604f; --green: #3fbf80; --blue: #4d9de2; --purple: #ad7ddb; --black: #a3acbb; --yellow: #f2cf3c; --multi: #e6b45a; --none: #8893a8;
+  --good: #8fd8a8; --bad: #ff8f78;
+  --legal: #86c9a0; --banned: #ef7d66; --restricted: #e2bf66;
+  --rc-c: #c9c3b8; --rc-uc: #9fbad3; --rc-r: #7fc6d8; --rc-sr: #e0b955; --rc-sec: #ef7d4a; --rc-l: #ef5a4c; --rc-sp: #c695e8; --rc-tr: #ffd76a; --rc-p: #8fd8a8;
+  /* Keyword boxes in card text, after the printed cards */
+  --kw-timing: #2f6db5; --kw-ability: #d9762b; --kw-counter: #c8342b; --kw-trigger: #e8c21d; --kw-opt: #b83a64; --kw-don: #1d1f26;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ece2cc; --bg-rgb: 236 226 204;
+  --sunken: #e1d4b9; --sunken-rgb: 225 212 185;
+  --surface: #f8f1e1; --surface-rgb: 248 241 225;
+  --overlay: #fcf7ec; --overlay-rgb: 252 247 236;
+  --raised: #ffffff; --raised-rgb: 255 255 255;
+  --raised-2: #fffcf4;
+  --text: #2a1f17; --text-rgb: 42 31 23;
+  --muted: #5f5041;
+  --faint: #857562;
+  --hover: rgb(var(--text-rgb) / .055);
+  --line: rgb(var(--text-rgb) / .14);
+  --line-strong: rgb(var(--text-rgb) / .3);
+  --hi: rgb(255 255 255 / .95);
+  --accent: #a3540c;
+  --accent-soft: rgb(163 84 12 / .18);
+  --brand: #b8291f;
+  --sh-1: inset 0 1px 0 var(--hi), 0 1px 1px rgb(70 45 20 / .16), 0 2px 5px rgb(70 45 20 / .09);
+  --sh-2: inset 0 1px 0 var(--hi), 0 2px 4px rgb(70 45 20 / .1), 0 10px 24px rgb(70 45 20 / .12);
+  --sh-3: 0 24px 70px rgb(45 28 12 / .3), 0 2px 6px rgb(45 28 12 / .12);
+  --sh-in: inset 0 2px 3px rgb(70 45 20 / .16), inset 0 0 0 1px rgb(70 45 20 / .07);
+  --btn: linear-gradient(180deg, #ffffff, #f3ead8);
+  --btn-hover: linear-gradient(180deg, #ffffff, #f8f1e4);
+  --btn-press: linear-gradient(180deg, #e9dfc9, #f3ebdb);
+  --solid: #2a1f17;
+  --solid-grad: linear-gradient(180deg, #3d2e22, #22180f);
+  --solid-hover: linear-gradient(180deg, #4b392a, #2a1f17);
+  --on-solid: #fbf4e4;
+  --sh-lift: inset 0 1px 0 var(--hi), 0 6px 12px rgb(70 45 20 / .12), 0 18px 36px rgb(70 45 20 / .15);
+  --sh-bar: 0 1px 0 rgb(70 45 20 / .1), 0 6px 16px rgb(70 45 20 / .08);
+  --well: rgb(var(--text-rgb) / .045);
+  --scrim: rgb(38 28 18 / .42);
+  --chrome: rgb(var(--surface-rgb) / .92);
+  --drop: rgb(45 28 12 / .38);
+  --glow: rgb(255 255 255 / .6);
+  --glow-2: rgb(184 41 31 / .05);
+  --grain-op: .5;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --red: #c8332a; --green: #1d8653; --blue: #2468b0; --purple: #7a4bab; --black: #2f3038; --yellow: #a88000; --multi: #9c6f12; --none: #857562;
+  --good: #1d7f46; --bad: #bf3c23;
+  --legal: #1f7d46; --banned: #bd4129; --restricted: #94700f;
+  --rc-c: #6f6658; --rc-uc: #4d6e8b; --rc-r: #237c90; --rc-sr: #9d771a; --rc-sec: #c0531d; --rc-l: #b8291f; --rc-sp: #7b52a8; --rc-tr: #a07a00; --rc-p: #1f7d46;
+  --kw-timing: #2b64a8; --kw-ability: #c8661e; --kw-counter: #b82c24; --kw-trigger: #d9b20c; --kw-opt: #a8325a; --kw-don: #1d1f26;
+}
+
+/* ---------- The paper, the header, and how controls look (the page sets their sizes) ---------- */
+.grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain-op); background-image: var(--grain); }
+.top {
+  background: var(--chrome); border-bottom: 1px solid var(--line); box-shadow: var(--sh-bar);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+}
+.brand { flex: none; text-decoration: none; color: var(--text); font: 900 27px/1 var(--serif); letter-spacing: -.012em; padding: 4px 2px 6px; border-radius: 6px; }
+.nav { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { flex: none; text-decoration: none; color: var(--muted); font: 500 15.5px/1 var(--sans); padding: 10px 13px; border-radius: 10px; }
+.nav a:hover { color: var(--text); background: var(--hover); }
+.nav a[aria-current="page"] { color: var(--text); background: var(--btn); box-shadow: inset 0 0 0 1px var(--line), var(--sh-1); }
+.top .ui-menu-btn { flex: none; }
+@media (max-width: 640px) {
+  .brand { font-size: 22px; }
+  .nav { gap: 1px; }
+  .nav a { padding: 9px 5px; font-size: 15px; }
+  .top .ui-menu-btn { width: 36px; height: 36px; border-radius: 10px; }
+}
+
+.btn-ghost, .icon-btn, .pill, .chip, .pip {
+  color: var(--text); background: var(--btn); border: 1px solid var(--line-strong); box-shadow: var(--sh-1);
+  transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s;
+}
+:is(.btn-ghost, .icon-btn, .pill, .chip, .pip):hover:where(:not(:disabled)) { background: var(--btn-hover); }
+:is(.btn-ghost, .icon-btn, .pill, .chip, .pip):active:where(:not(:disabled)) { background: var(--btn-press); box-shadow: var(--sh-in); }
+:is(.btn-ghost, .icon-btn, .pill, .chip, .pip):disabled { box-shadow: none; }
+/* A toggle that's on stays pressed in */
+.btn-ghost[aria-pressed="true"], .icon-btn[aria-pressed="true"] { background: var(--sunken); box-shadow: var(--sh-in); }
+/* The main action, or the chosen chip */
+.pill-solid, .pill[aria-pressed="true"], .chip[aria-pressed="true"] { background: var(--solid-grad); color: var(--on-solid); border-color: transparent; }
+:is(.pill-solid, .pill[aria-pressed="true"], .chip[aria-pressed="true"]):hover:where(:not(:disabled)) { background: var(--solid-hover); }
+:is(.pill-solid, .pill[aria-pressed="true"], .chip[aria-pressed="true"]):active:where(:not(:disabled)) { background: var(--solid-grad); box-shadow: inset 0 2px 4px rgb(0 0 0 / .28); }
+.pip[aria-pressed="true"] {
+  border-color: var(--pip); background: color-mix(in oklab, var(--pip) 20%, var(--sunken));
+  box-shadow: 0 0 0 1px var(--pip), 0 0 14px color-mix(in srgb, var(--pip) 32%, transparent), var(--sh-in);
+}
+/* A segmented choice: a well, with the chosen one raised out of it */
+.seg { background: var(--sunken); border: 1px solid var(--line); box-shadow: var(--sh-in); }
+.seg button { border: 0; background: transparent; color: var(--muted); }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--btn); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-1); }
+.link-btn { border: 0; background: none; padding: 4px 0; color: var(--muted); font: 500 15px var(--sans); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+.link-btn:hover { color: var(--text); }
+@media (forced-colors: active) {
+  .pip[aria-pressed="true"], .chip[aria-pressed="true"], .pill[aria-pressed="true"], .seg button[aria-pressed="true"], .btn-ghost[aria-pressed="true"], .icon-btn[aria-pressed="true"] { outline: 2px solid CanvasText; }
+}
+
+/* ---------- The appearance menu (ui.js builds it) ---------- */
+.ui-menu-btn svg { width: 20px; height: 20px; }
+.ui-menu {
+  position: fixed; z-index: 90; min-width: 220px; padding: 6px; border-radius: 14px;
+  background: var(--overlay); border: 1px solid var(--line-strong); box-shadow: var(--sh-3);
+  animation: ui-pop .16s cubic-bezier(.2, .75, .15, 1);
+}
+.ui-menu .ui-mh { margin: 6px 10px 4px; font: 700 11.5px/1.2 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.ui-menu button {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text); font: 500 15.5px/1.2 var(--sans); text-align: left;
+}
+.ui-menu button svg { width: 19px; height: 19px; flex: none; color: var(--muted); }
+.ui-menu button:hover, .ui-menu button:focus-visible { background: var(--hover); outline: none; }
+.ui-menu button[aria-checked="true"] { background: var(--accent-soft); }
+.ui-menu button[aria-checked="true"] svg { color: var(--accent); }
+.ui-menu button .ui-tick { margin-left: auto; width: 16px; height: 16px; color: var(--accent); visibility: hidden; }
+.ui-menu button[aria-checked="true"] .ui-tick { visibility: visible; }
+.ui-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.ui-menu kbd, .ui-keys kbd {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 6px;
+  font: 700 12.5px/1 var(--sans); color: var(--text); background: var(--btn); border: 1px solid var(--line-strong); box-shadow: 0 1px 0 var(--line-strong);
+}
+.ui-menu button kbd { margin-left: auto; }
+@keyframes ui-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+/* ---------- Keyboard shortcuts sheet ---------- */
+.ui-keys { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 18px; }
+.ui-keys-scrim { position: absolute; inset: 0; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ui-keys-box {
+  position: relative; width: min(640px, 100%); max-height: calc(100dvh - 36px); overflow: auto; padding: 22px 24px 18px;
+  background: var(--overlay); border: 1px solid var(--line-strong); border-radius: 20px; box-shadow: var(--sh-3);
+  animation: ui-pop .2s cubic-bezier(.2, .75, .15, 1);
+}
+.ui-keys h2 { margin: 0 44px 4px 0; font: 800 24px/1.15 var(--serif); }
+.ui-keys > .ui-keys-box > p { margin: 0 0 8px; color: var(--muted); font-size: 14.5px; }
+.ui-keys h3 { margin: 16px 0 6px; font: 700 12px/1.2 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.ui-keys dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 16px; margin: 0; align-items: center; }
+.ui-keys dt { display: flex; gap: 4px; flex-wrap: wrap; }
+.ui-keys dd { margin: 0; color: var(--text); font-size: 15px; }
+.ui-keys .ui-x { position: absolute; top: 14px; right: 14px; }
+
+/* ---------- The brand mark: a log pose, drawn in img/logpose.svg ---------- */
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand::before { content: ""; width: 30px; height: 30px; flex: none; background: url("img/logpose.svg") center / contain no-repeat; filter: drop-shadow(0 2px 5px rgb(0 0 0 / .3)); }
+.brand b { color: var(--brand); font-weight: inherit; }
+/* A wave under a title, colored by the theme */
+.ornament { display: block; width: min(260px, 70%); height: 12px; margin: 10px 0 12px; background: var(--accent); opacity: .85;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 Q5 0 10 6 T20 6 T30 6 T40 6' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") left center / 40px 12px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 Q5 0 10 6 T20 6 T30 6 T40 6' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") left center / 40px 12px repeat-x; }
+
+/* ---------- Paging between cards: the drag follows your finger, and springs back if you let go early ---------- */
+.ui-paging { transition: transform .22s cubic-bezier(.2, .75, .15, 1), opacity .22s; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-paging { transition: none; }
+  .ui-menu, .ui-keys-box { animation: none; }
+}
