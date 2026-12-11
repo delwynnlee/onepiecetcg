@@ -1,10 +1,11 @@
 # Log Pose
 
 A fast card browser for the ONE PIECE CARD GAME, built in the style of [Tutor](https://github.com/delwynnlee/tutor).
-It's a static site with no build step and no server: one HTML page, a theme, a small UI kit and a JSON snapshot of every English card.
+It's a static site with no build step. The card browser and tutorial share a theme and a small UI kit.
 
 ## What it does
 
+- **[How to play](tutorial.html)** covers setup, turns, DON!! and battles with interactive examples and a quiz. It follows Bandai's [Play Guide](https://en.onepiece-cardgame.com/play-guide/) and [official rules](https://en.onepiece-cardgame.com/rules/).
 - **Search** by name, type or card number, with a Scryfall-style query language: `o:draw`, `t:"straw hat crew"`, `c<=rg`, `cost<=3`, `pow>=6k`, `is:blocker`, `r:sec`, `s:op05`, `-t:navy`, `(c:r or c:g)`. Open *Search syntax* on the home page for the full list.
 - **Filters** that build the query for you: color (any of, all of, or everything a leader of those colors can play), category, cost, power, counter, type, keywords, attribute, rarity, set, and Standard (block icon 2 and later).
 - **Images or a list**, sorted by set, name, cost, power, counter, rarity or color, with name and type suggestions as you type.
@@ -27,7 +28,8 @@ It's published by `.github/workflows/deploy.yml` on every push to `main`. That n
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole app: markup, its styles, and the script |
+| `index.html` | Card browser, styles and script |
+| `tutorial.html` | Beginner guide, battle example and quiz |
 | `theme.css` | Dark and light themes and the shared control styles |
 | `ui.js` | Theme menu, keyboard shortcuts sheet, swipe, and Back-closes-overlay (adapted from Tutor's) |
 | `data/cards.json` | Every card (3,004) with its prints (5,153), about 1 MB, 145 KB gzipped |

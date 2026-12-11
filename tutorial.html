@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to play the ONE PIECE CARD GAME · Log Pose</title>
+<meta name="description" content="Set up your first game, learn to use DON!!, and try a battle example and a short quiz. Based on Bandai's official English rules.">
+<meta name="theme-color" content="#0f1520">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" type="image/svg+xml" href="img/logpose.svg">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="theme.css?v=1">
+<script src="ui.js?v=1"></script>
+<style>
+:root {
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --bar: calc(63px + env(safe-area-inset-top, 0px));
+  --pad: max(22px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: calc(var(--bar) + 24px); background: var(--bg); }
+body {
+  margin: 0; color: var(--text); font: 400 18px/1.55 var(--sans);
+  background: radial-gradient(ellipse 720px 500px at 74% 160px, var(--glow), transparent), var(--bg);
+}
+button, select { color: inherit; font: inherit; cursor: pointer; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-color: var(--line-strong); }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+p { margin: 0 0 1em; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.1; margin: 0; }
+h2 { font-size: clamp(30px, 3.3vw, 40px); letter-spacing: -.025em; margin-bottom: 18px; }
+h3 { font-size: 23px; margin-bottom: 10px; }
+.top { height: var(--bar); position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 20px; padding: env(safe-area-inset-top) var(--pad) 0; }
+.top .back { margin-left: auto; color: var(--muted); text-decoration: none; font-size: 16px; font-weight: 600; }
+.top .back:hover { color: var(--text); }
+.icon-btn { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; padding: 0; }
+main, footer { width: min(1090px, 100% - 2 * var(--pad)); margin: auto; }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; padding: 0 19px; min-height: 44px; border-radius: 99px; font-weight: 600; font-size: 16px; }
+.pill-solid { font-weight: 700; }
+.label, .chapter::before { text-transform: uppercase; letter-spacing: .14em; color: var(--accent); font: 700 13px/1.4 var(--sans); }
+.hero { display: grid; grid-template-columns: 1.06fr 1fr; gap: 24px; align-items: center; padding: 48px 0; }
+.hero .label { display: flex; gap: 12px; align-items: center; }
+.hero .label::before { content: ""; width: 36px; border-top: 2px solid; }
+h1 { margin: 12px 0 16px; font-size: clamp(54px, 6vw, 80px); font-weight: 900; letter-spacing: -.05em; }
+h1 em { color: var(--brand); font-weight: 700; }
+.hero p { max-width: 46ch; font-size: 20px; color: var(--muted); line-height: 1.45; }
+.cta { display: flex; align-items: center; gap: 12px 21px; flex-wrap: wrap; }
+.video { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; min-height: 44px; text-decoration: none; }
+.video svg { color: var(--accent); }
+.video:hover { text-decoration: underline; }
+.fan { position: relative; display: grid; place-items: center; aspect-ratio: 1.65; }
+.fan svg { position: absolute; width: 100%; height: 100%; color: var(--accent); opacity: .38; }
+.fan span, .sample { aspect-ratio: 600/838; border-radius: 4.2% / 3%; overflow: hidden; background: var(--raised); box-shadow: 0 13px 28px -8px var(--drop), 0 0 0 1px var(--line-strong); }
+.fan span { position: absolute; width: 35%; transform-origin: 50% 100%; }
+.fan span:first-of-type { transform: translate(-44%, 4%) rotate(-16deg); }
+.fan span:nth-of-type(2) { transform: translate(44%, 4%) rotate(16deg); }
+.fan span:last-of-type { width: 38%; }
+.fan span::before { content: "✦"; position: absolute; inset: 5%; display: grid; place-items: center; border: 3px double var(--accent); color: var(--accent); font-size: 44px; border-radius: inherit; }
+.fan img, .sample img { position: relative; width: 100%; height: 100%; display: block; }
+.guide { border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: 22% minmax(0,1fr); gap: 6%; }
+nav { align-self: start; position: sticky; top: var(--bar); padding: 41px 0; }
+nav .label { color: var(--muted); margin: 0 0 16px 14px; display: block; }
+nav a { text-decoration: none; font-size: 17px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 14px; min-height: 45px; border-left: 2px solid var(--line); padding: 6px 12px; }
+nav a span { font-size: 14px; font-variant-numeric: tabular-nums; }
+nav a:hover { color: var(--text); background: var(--well); }
+nav a[aria-current] { color: var(--text); background: linear-gradient(90deg,var(--accent-soft),transparent); border-color: var(--accent); font-weight: 700; }
+nav a[aria-current] span { color: var(--accent); }
+section { padding: 40px 0; }
+section + section { border-top: 1px solid var(--line); }
+section > :last-child { margin-bottom: 0; }
+.chapter::before { display: block; content: attr(data-number); margin-bottom: 6px; }
+.totals { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 12px; border-block: 1px solid var(--line); padding: 16px 0; margin-bottom: 20px; }
+.totals div { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
+.totals b { font: 800 38px/1 var(--serif); font-variant-numeric: lining-nums; color: var(--accent); }
+.box { background: var(--surface); box-shadow: var(--sh-1); border: 1px solid var(--line); border-radius: 18px; padding: clamp(16px, 3vw, 28px); margin-top: 22px; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { padding: 9px 15px; font: 600 16px/1.25 var(--sans); border-radius: 99px; }
+.example { display: grid; grid-template-columns: 26% 1fr; gap: 6%; align-items: center; margin-top: 25px; }
+.example p { color: var(--muted); margin-bottom: 12px; }
+.example a { font-size: 16px; font-weight: 600; }
+.sample { display: grid; place-items: center; position: relative; }
+.sample img { position: absolute; inset: 0; }
+.sample span { font: 700 17px var(--serif); text-align: center; padding: 6px; }
+.sample.don, .token { background: repeating-conic-gradient(#25272b 0 3deg, #15171c 3deg 8deg); color: #fff5d9; }
+.sample.don span { font: italic 900 clamp(19px, 3vw, 32px)/1.3 var(--serif); }
+ol { margin: 0; padding-left: 1.5em; }
+li { padding-left: .3em; }
+li + li { margin-top: .7em; }
+li::marker { color: var(--accent); font-weight: 700; }
+.mat {
+  display: grid; grid-template-columns: 1.1fr 1.7fr repeat(3,1fr); grid-template-rows: 1fr 1fr .8fr;
+  grid-template-areas: "life crew crew crew crew" "life . leader stage deck" "supply cost cost cost trash";
+  gap: 8px; aspect-ratio: 2.25; background: var(--sunken); padding: 16px; border-radius: 16px; margin-top: 22px;
+}
+.mat-title { margin: 28px 0 -10px; font-size: 19px; }
+.mat button { padding: 6px 2px; border: 1px dashed var(--line-strong); border-radius: 9px; font-size: 16px; font-weight: 600; background: var(--well); }
+.mat button:hover { background: var(--hover); }
+.mat button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border: 1px solid; }
+#zone { margin-top: 12px; font-size: 17px; color: var(--muted); min-height: 3.1em; }
+table { border-collapse: collapse; margin: 22px 0; width: 100%; text-align: left; font-size: 17px; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px; }
+thead { background: var(--surface); }
+tbody th { font-weight: 600; }
+.uses { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 22px; }
+.uses .box { margin: 0; }
+.uses p { margin: 0; color: var(--muted); }
+.diagram { display: flex; justify-content: center; gap: 12px; height: 126px; align-items: center; margin-bottom: 18px; }
+.token { width: 76px; height: 106px; display: grid; place-items: center; border: 2px solid #f4e6c4; border-radius: 5px; font: italic 900 17px var(--serif); box-shadow: var(--sh-2); }
+.rested { transform: rotate(90deg); margin: 0 15px; }
+.diagram img { width: 76px; height: 106px; border-radius: 4px; position: relative; margin-left: -52px; transform: translateY(-6px); }
+.diagram strong { color: var(--accent); font: 700 24px var(--serif); }
+.math { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 20px 0; }
+.math label { display: grid; gap: 8px; font-size: 16px; font-weight: 600; }
+.math select { min-height: 44px; width: 100%; padding: 6px 8px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 9px; }
+.math b { font: 800 36px var(--serif); font-variant-numeric: lining-nums; }
+#outcome { display: block; border-top: 1px solid var(--line-strong); padding-top: 15px; }
+#outcome strong { color: var(--accent); }
+#quiz h3 { line-height: 1.3; margin: 8px 0 18px; }
+#quiz .chip { text-align: left; }
+#feedback { margin-top: 16px; }
+#feedback:empty { margin: 0; }
+#advance { margin-top: 17px; }
+.references { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+.references a { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 17px; font-weight: 600; text-decoration: none; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.references a::after { content: "→"; color: var(--accent); }
+.references a:hover { color: var(--accent); }
+footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 calc(34px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
+@media (max-width: 950px) {
+  .guide { grid-template-columns: 190px minmax(0,1fr); gap: 3%; }
+  nav a { padding-left: 8px; gap: 10px; font-size: 16px; }
+  .hero p { font-size: 18px; }
+  .chip { padding: 9px 12px; }
+  .totals { grid-template-columns: 1fr 1fr 1fr; }
+  .totals div { flex-direction: column; gap: 6px; text-align: center; font-size: 16px; }
+}
+@media (max-width: 800px) {
+  :root { --bar: calc(55px + env(safe-area-inset-top, 0px)); }
+  html { scroll-padding-top: calc(var(--bar) + 50px); }
+  .guide { display: block; }
+  nav { display: flex; overflow-x: auto; padding: 0; margin: 0 calc(-1 * var(--pad)); background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: thin; z-index: 2; }
+  nav .label, nav a span { display: none; }
+  nav a { white-space: nowrap; padding: 8px 13px; border: 0; border-bottom: 2px solid transparent; }
+  nav a[aria-current] { background: var(--well); }
+  section { padding: 29px 0; }
+  .mat { aspect-ratio: 2; }
+}
+@media (max-width: 690px) {
+  :root { --pad: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  body { font-size: 17px; }
+  .top { gap: 12px; }
+  .hero { display: flex; flex-direction: column-reverse; gap: 18px; padding: 24px 0 28px; text-align: center; }
+  .hero .label, .cta { justify-content: center; }
+  .hero .label::before { display: none; }
+  .fan { width: min(82%, 320px); }
+  h1 { margin: 6px 0 12px; }
+  .example { grid-template-columns: 30% 1fr; gap: 16px; }
+  .choices { gap: 6px; }
+  .chip { font-size: 15px; padding: 10px 12px; }
+  .mat { aspect-ratio: auto; gap: 5px; padding: 8px; grid-template-rows: 72px 72px 62px; grid-template-columns: 1.1fr .6fr repeat(3,1fr); }
+  .mat button { font-size: 14px; }
+  .uses, .references { grid-template-columns: 1fr; }
+  .uses .box { display: grid; grid-template-columns: 38% 1fr; align-items: center; gap: 14px; }
+  .diagram { gap: 6px; margin: 0; flex-direction: column; }
+  .token, .diagram img { width: 60px; height: 84px; font-size: 14px; }
+  .diagram img { margin: -90px 0 0 42px; }
+  .diagram strong { font-size: 20px; }
+  .diagram .token:not(.rested) { margin-right: 28px; }
+  th, td { font-size: 15px; padding: 9px 5px; }
+  .math { gap: 12px; }
+}
+@media (max-width: 480px) {
+  .example { grid-template-columns: 1fr; }
+  .sample { width: 146px; margin: auto; }
+  .cta { gap: 5px 14px; }
+  .pill { padding: 0 14px; }
+  .math label { display: flex; flex-direction: column; min-width: 0; }
+  .math b { margin-top: auto; font-size: 29px; }
+}
+@media (max-width: 380px) {
+  .brand { font-size: 20px; gap: 5px; }
+  .top .back { font-size: 15px; white-space: nowrap; }
+  .back span { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<header class="top">
+  <a href="./" class="brand">Log&nbsp;<b>Pose</b></a>
+  <a href="./" class="back"><span aria-hidden="true">← </span>Browse cards</a>
+  <button class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <div class="label">One Piece Card Game</div>
+      <h1>How to <em>play</em></h1>
+      <p>Get your opponent down to zero Life, then deal one more damage to their Leader to win. You also win if their main deck runs out.</p>
+      <div class="cta">
+        <a href="#cards" class="pill pill-solid">Start the guide <span aria-hidden="true">↓</span></a>
+        <a href="https://www.youtube.com/watch?v=s8s7vSSb8Tk" class="video">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path fill="currentColor" d="M10 7.5v9l7-4.5z"/></svg>
+          Official video
+        </a>
+      </div>
+    </div>
+    <div class="fan" aria-hidden="true">
+      <svg viewBox="0 0 500 310" fill="none" stroke="currentColor">
+        <g transform="translate(250,155)">
+          <circle r="149" stroke-dasharray="1 7" stroke-width="8"/><circle r="140"/><circle r="123"/>
+          <path d="M-245 0H245M-180-130 180 130M-180 130 180-130" stroke-dasharray="4 6"/>
+        </g>
+        <path d="M1 220Q18 85 177 82T490 174" stroke-width="2" stroke-dasharray="6 7"/>
+        <path fill="currentColor" d="M436 21l3 15 15 3-15 3-3 15-3-15-15-3 15-3zM36 229l2 10 10 2-10 2-2 10-2-10-10-2 10-2z"/>
+      </svg>
+      <span><img src="https://static.dotgg.gg/onepiece/card/ST01-013.webp" alt="" referrerpolicy="no-referrer"></span>
+      <span><img src="https://static.dotgg.gg/onepiece/card/ST01-007.webp" alt="" referrerpolicy="no-referrer"></span>
+      <span><img src="https://static.dotgg.gg/onepiece/card/ST01-001.webp" alt="" referrerpolicy="no-referrer"></span>
+    </div>
+  </div>
+  <div class="guide">
+    <nav aria-label="Guide chapters">
+      <span class="label">In this guide</span>
+      <a href="#cards"><span>01</span>Your deck</a>
+      <a href="#setup"><span>02</span>Setup</a>
+      <a href="#turn"><span>03</span>Turn order</a>
+      <a href="#don"><span>04</span>Using DON!!</a>
+      <a href="#battle"><span>05</span>Battle</a>
+      <a href="#quiz"><span>06</span>Quick quiz</a>
+      <a href="#resources"><span>07</span>Official guides</a>
+    </nav>
+    <article>
+      <section id="cards">
+        <h2 class="chapter" data-number="01 / Cards">What each player needs</h2>
+        <div class="totals">
+          <div><b>1</b> Leader</div><div><b>50</b> Main deck cards</div><div><b>10</b> DON!! cards</div>
+        </div>
+        <p>Choose a Leader. Build your 50-card deck from Characters, Events and Stages in your Leader’s colors. You can include up to four copies of a card number, counting alternate art together. Keep your Leader and DON!! deck separate.</p>
+        <div class="box">
+          <div class="choices" role="group" aria-label="Explore card types" id="types">
+            <button class="chip" aria-pressed="true">Leader</button>
+            <button class="chip" aria-pressed="false">Character</button>
+            <button class="chip" aria-pressed="false">Event</button>
+            <button class="chip" aria-pressed="false">Stage</button>
+            <button class="chip" aria-pressed="false">DON!!</button>
+          </div>
+          <div class="example" aria-live="polite">
+            <div class="sample"><span>Leader</span><img src="https://static.dotgg.gg/onepiece/card/ST01-001.webp" alt="Monkey.D.Luffy, ST01-001" loading="lazy" referrerpolicy="no-referrer"></div>
+            <div>
+              <h3>Monkey.D.Luffy</h3>
+              <p>Your Leader starts face up and can attack and use effects. Luffy’s power is 5,000 at the top right. His Life of 5 at the bottom right tells you how many Life cards to set out.</p>
+              <a href="./#card=ST01-001">View ST01-001 →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="setup">
+        <h2 class="chapter" data-number="02 / Setup">Set the table</h2>
+        <ol>
+          <li>Shuffle your main deck. Place it and the DON!! deck face down in their own areas. Set your Leader face up.</li>
+          <li>Play rock-paper-scissors. The winner chooses who goes first.</li>
+          <li>Draw five cards each. Starting with the first player, each of you may <strong>mulligan</strong> once. Shuffle your entire hand back into the deck and draw five new cards.</li>
+          <li>Without looking, deal one card at a time from the top of your deck into your Life area, face down. Match your Leader’s Life value. The first card dealt goes on the bottom.</li>
+        </ol>
+        <h3 class="mat-title">Select a playmat zone to explore it</h3>
+        <div class="mat" role="group" aria-label="Your side of the playmat">
+          <button style="grid-area:life" aria-pressed="true" data-note="Keep these face down. When your Leader takes damage, take the top Life card first.">Life</button>
+          <button style="grid-area:crew" aria-pressed="false" data-note="Place up to five Characters here. If you have five, you can trash one to make room for a new one.">Characters</button>
+          <button style="grid-area:leader" aria-pressed="false" data-note="Your Leader stays face up throughout the game. You can attack the opposing Leader even when it is upright.">Leader</button>
+          <button style="grid-area:stage" aria-pressed="false" data-note="You can have one Stage at a time. Trash the current one when you play a replacement.">Stage</button>
+          <button style="grid-area:deck" aria-pressed="false" data-note="Draw from the top of your shuffled main deck. If this deck runs out, you lose.">Deck</button>
+          <button style="grid-area:supply" aria-pressed="false" data-note="Start with ten DON!! here. An empty DON!! deck does not make you lose.">DON!! deck</button>
+          <button style="grid-area:cost" aria-pressed="false" data-note="Move DON!! here during your DON!! phase. Use active cards here to pay costs or boost power.">Cost area</button>
+          <button style="grid-area:trash" aria-pressed="false" data-note="Place used Events, discarded cards and K.O.’d Characters face up here.">Trash</button>
+        </div>
+        <p id="zone" aria-live="polite"></p>
+        <a href="https://en.onepiece-cardgame.com/pdf/playsheet.pdf?20250929">Print Bandai’s playmat (PDF)</a>
+      </section>
+      <section id="turn">
+        <h2 class="chapter" data-number="03 / Turn order">The five phases</h2>
+        <p>An upright card is <strong>active</strong>. To <strong>rest</strong> it, turn it sideways. You’ll do this to pay costs, attack and block.</p>
+        <ol>
+          <li><strong>Refresh.</strong> Return attached DON!! to your cost area. Set all your rested cards upright, including those in the cost area.</li>
+          <li><strong>Draw.</strong> Take one card from your main deck. Skip this draw if you’re going first and it’s your first turn.</li>
+          <li><strong>DON!!</strong> Move two DON!! from the DON!! deck to your cost area, face up and active. Take just one on the first turn of the game. If fewer than two remain later, take what’s left.</li>
+          <li><strong>Main.</strong> Play cards, use effects, give DON!! and attack in any order. Repeat actions as long as you can meet their costs and conditions. Neither player can attack on their own first turn.</li>
+          <li><strong>End.</strong> Resolve end-of-turn effects, let turn-long bonuses expire and pass the turn. Your cards stay rested until your next Refresh unless an effect changes that.</li>
+        </ol>
+        <table aria-label="First turn for each player">
+          <thead><tr><th scope="col">Your first turn</th><th scope="col">Draw</th><th scope="col">Add DON!!</th><th scope="col">Attack?</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Going first</th><td>0</td><td>1</td><td>No</td></tr>
+            <tr><th scope="row">Going second</th><td>1</td><td>2</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="don">
+        <h2 class="chapter" data-number="04 / Using DON!!">Pay a cost or boost power?</h2>
+        <p>Imagine you go first. You start with one DON!! on turn one. On your second turn, you refresh it and add two more, giving you three to work with.</p>
+        <div class="uses">
+          <div class="box">
+            <div class="diagram" aria-hidden="true"><span class="token rested">DON!!</span></div>
+            <div><h3>Pay a cost</h3><p>Rest one DON!! to play <a href="./#card=ST01-003">Karoo</a>, a 1-cost Character. Leave that DON!! sideways in your cost area. Karoo enters upright.</p></div>
+          </div>
+          <div class="box">
+            <div class="diagram" aria-hidden="true"><span class="token">DON!!</span><img src="https://static.dotgg.gg/onepiece/card/ST01-003.webp" loading="lazy" referrerpolicy="no-referrer" alt=""><strong>+1,000</strong></div>
+            <div><h3>Give DON!!</h3><p>On your next turn, tuck one active DON!! under Karoo. His power goes from 3,000 to 4,000 on your turn. Each extra DON!! adds another 1,000.</p></div>
+          </div>
+        </div>
+        <p>You can give DON!! to a Leader or Character. Its power bonus stops on your opponent’s turn, but the DON!! stays attached until your next Refresh.</p>
+        <p><strong>Check the card text.</strong> Normally you can’t give a DON!! you already rested to pay a cost. <a href="./#card=ST01-001">Luffy’s Leader effect</a> lets you give one rested DON!! once during your Main Phase.</p>
+      </section>
+      <section id="battle">
+        <h2 class="chapter" data-number="05 / Battle">Resolve an attack</h2>
+        <ol>
+          <li><strong>Declare.</strong> Rest your active Leader or an active Character to attack the opposing Leader or a rested Character. A Character normally has to wait until your next turn to attack. <a href="./#card=ST01-012">Rush</a> lets it attack the turn it enters, but the first-turn restriction still applies. Resolve effects such as <strong>When Attacking</strong>.</li>
+          <li><strong>Block.</strong> The defender may rest one active <a href="./#card=ST01-006">Blocker</a> to make it the new target.</li>
+          <li><strong>Counter.</strong> The defender may trash a Character with a Counter value from hand to add that much power to the target for this battle. They can also pay for a <a href="./#card=ST01-014">Counter Event</a>. They can use more than one Counter.</li>
+          <li><strong>Compare power.</strong> The attacker wins ties. A winning attack deals one damage to a Leader or K.O.’s the defending Character, sending it to the trash. If the defender has more power, neither card takes damage or gets K.O.’d in battle.</li>
+          <li><strong>Finish.</strong> Resolve end-of-battle effects and remove battle-only bonuses. Return to the Main Phase.</li>
+        </ol>
+        <div class="box">
+          <h3>Can you defend your Leader?</h3>
+          <p>Both Leaders start at 5,000 power. Your opponent attacks and you skip blocking. Try defending with <a href="./#card=ST01-003">Karoo</a> (+1,000), <a href="./#card=ST01-011">Brook</a> (+2,000) or both (+3,000) from your hand.</p>
+          <div class="math">
+            <label>Attacker’s power
+              <b id="attack">6,000</b>
+              <select id="boost" aria-label="Attacker’s attached DON!!">
+                <option value="0">0 DON!!</option><option selected value="1">1 DON!!</option><option value="2">2 DON!!</option>
+              </select>
+            </label>
+            <label>Your power
+              <b id="defense">6,000</b>
+              <select id="counter" aria-label="Your total Counter">
+                <option value="0">No Counter</option><option selected value="1">+1,000</option><option value="2">+2,000</option><option value="3">+3,000</option>
+              </select>
+            </label>
+          </div>
+          <output id="outcome" for="boost counter" aria-live="polite"></output>
+        </div>
+        <h3 style="margin-top:28px">What happens to Life?</h3>
+        <p>For each damage, take the top Life card into your hand. If it has a <strong>Trigger</strong>, you may reveal it and use that effect instead. Follow the card’s instructions.</p>
+        <p>Taking your last Life card leaves you in the game. If your Leader takes damage while you already have zero Life, you lose.</p>
+      </section>
+      <section id="quiz">
+        <h2 class="chapter" data-number="06 / Quick quiz">Check what you know</h2>
+        <div class="box">
+          <div id="progress" class="label" aria-live="polite"></div>
+          <h3 id="question" tabindex="-1"></h3>
+          <div class="choices" id="answers" role="group" aria-labelledby="question"></div>
+          <div id="feedback" role="status"></div>
+          <button id="advance" class="pill pill-solid" hidden>Next question →</button>
+        </div>
+      </section>
+      <section id="resources">
+        <h2 class="chapter" data-number="07 / Official guides">Keep learning with Bandai</h2>
+        <p>This guide follows Bandai’s English Play Guide and Official Rule Manual. Try a guided game in the Teaching App, or check the rules and FAQ for specific card interactions.</p>
+        <div class="references">
+          <a href="https://tutorial.onepiece-cardgame.com/en">Quick Beginner’s Guide</a>
+          <a href="https://app.onepiece-cardgame.com/en/">Teaching App</a>
+          <a href="https://en.onepiece-cardgame.com/play-guide/">Play Guide</a>
+          <a href="https://en.onepiece-cardgame.com/pdf/rule_manual.pdf?20230623">Official Rule Manual (PDF)</a>
+          <a href="https://en.onepiece-cardgame.com/beginners/how-to-play.php">Video and tutorials</a>
+          <a href="https://en.onepiece-cardgame.com/rules/">Rules and updates</a>
+          <a href="https://en.onepiece-cardgame.com/rules/faq/">Card FAQ</a>
+        </div>
+        <p style="margin-top:26px"><a class="pill pill-solid" href="./#set=ST01">Browse the Straw Hat Crew starter deck →</a></p>
+      </section>
+    </article>
+  </div>
+</main>
+<footer>Log Pose is an unofficial fan guide. Card images via <a href="https://onepiece.gg/">DotGG</a>. ONE PIECE ©Eiichiro Oda/Shueisha, Toei Animation. ONE PIECE CARD GAME ©Bandai.</footer>
+<script>
+'use strict';
+const $ = (selector) => document.querySelector(selector);
+UI.menu.mount($('#themeBtn'));
+
+// Follow the chapter being read, keeping the current link visible on small screens.
+const nav = $('nav');
+const links = [...nav.querySelectorAll('a')];
+const chapters = links.map(link => $(link.hash));
+let current = -1;
+function markChapter() {
+  let next = 0;
+  const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  chapters.forEach((section, i) => {
+    if (section.getBoundingClientRect().top <= top + 12) next = i;
+  });
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) next = links.length - 1;
+  if (next === current) return;
+  links[current]?.removeAttribute('aria-current');
+  current = next;
+  const link = links[current];
+  link.setAttribute('aria-current', 'location');
+  if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
+}
+window.addEventListener('scroll', markChapter, { passive: true });
+window.addEventListener('resize', markChapter);
+markChapter();
+
+function choose(group, show) {
+  const buttons = [...group.querySelectorAll('button')];
+  buttons.forEach((button, i) => button.addEventListener('click', () => {
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    show(button, i);
+  }));
+}
+
+const example = $('.example');
+const cards = [
+  ['ST01-001', $('.example h3').textContent, $('.example p').textContent],
+  ['ST01-009', 'Nefeltari Vivi', 'Play a Character from hand to join your crew. Vivi costs 2 DON!! at the top left and has 4,000 power. The +1,000 on her left edge is her Counter value if you use her from hand to defend instead.'],
+  ['ST01-014', 'Guard Point', 'Events are one-use effects. Check when you can use them. During the Counter Step, pay 1 DON!! for Guard Point to give your Leader or a Character +3,000 power for this battle. The Event goes to the trash.'],
+  ['ST01-017', 'Thousand Sunny', 'A Stage stays on the field to support your crew. This one costs 2 DON!!. During your Main Phase, turn it sideways to give a Straw Hat Crew Leader or Character +1,000 power for the turn.'],
+  [null, 'DON!! cards', 'Your separate deck of ten DON!! supplies the resources to play cards and raise power. You move them into your cost area as the game goes on.']
+];
+const sampleImage = $('.sample img');
+function hideBrokenImage(img) {
+  img.addEventListener('error', () => { img.hidden = true; });
+  img.addEventListener('load', () => { img.hidden = false; });
+  if (img.complete && !img.naturalWidth) img.hidden = true;
+}
+document.querySelectorAll('.fan img, .sample img, .diagram img').forEach(hideBrokenImage);
+choose($('#types'), (button, i) => {
+  const [id, name, description] = cards[i];
+  const link = example.querySelector('a');
+  example.querySelector('h3').textContent = name;
+  example.querySelector('p').textContent = description;
+  $('.sample').classList.toggle('don', !id);
+  $('.sample span').textContent = button.textContent;
+  sampleImage.hidden = true;
+  link.hidden = !id;
+  if (id) {
+    sampleImage.alt = name + ', ' + id;
+    sampleImage.src = 'https://static.dotgg.gg/onepiece/card/' + id + '.webp';
+    link.href = './#card=' + id;
+    link.textContent = 'View ' + id + ' →';
+  } else {
+    sampleImage.removeAttribute('src');
+  }
+});
+
+function explainZone(button) {
+  $('#zone').textContent = button.textContent + ' — ' + button.dataset.note;
+}
+choose($('.mat'), explainZone);
+explainZone($('.mat button'));
+
+function comparePower() {
+  const attack = 5000 + 1000 * Number($('#boost').value);
+  const defense = 5000 + 1000 * Number($('#counter').value);
+  const format = n => n.toLocaleString('en-US');
+  $('#attack').textContent = format(attack);
+  $('#defense').textContent = format(defense);
+  const result = $('#outcome');
+  const verdict = document.createElement('strong');
+  verdict.textContent = defense > attack ? 'You defend successfully. ' : 'Your Leader takes one damage. ';
+  const reason = defense === attack ? 'The attacker wins ties.' : 'The higher power wins.';
+  const needed = defense > attack ? '' : ' You need another +' + format(attack - defense + 1000) + ' to defend.';
+  result.replaceChildren(verdict, format(attack) + ' vs. ' + format(defense) + '. ' + reason + needed);
+}
+$('#boost').addEventListener('change', comparePower);
+$('#counter').addEventListener('change', comparePower);
+comparePower();
+
+const quiz = [
+  {
+    question: 'You dislike two cards in your opening hand. What can you redraw?',
+    options: ['Just those two', 'All five once', 'Any number twice'], answer: 1,
+    why: 'A mulligan replaces the whole hand. Shuffle all five back before drawing five new cards.'
+  },
+  {
+    question: 'You go second. What happens on your first turn?',
+    options: ['Skip the draw, add 1 DON!!', 'Draw 1, add 2 DON!!', 'Draw 1, add 1 DON!!'], answer: 1,
+    why: 'Only the starting player skips the draw and takes just one DON!! on their first turn. Neither player can attack on their first turn.'
+  },
+  {
+    question: 'Your Leader has two DON!! attached. How much extra power do those DON!! give you on your opponent’s turn?',
+    options: ['None', '+1,000', '+2,000'], answer: 0,
+    why: 'The +1,000 per attached DON!! only applies during your own turn.'
+  },
+  {
+    question: 'An attacker has 6,000 power. Your Leader has 5,000. Which Counter total stops the attack?',
+    options: ['No Counter', '+1,000', '+2,000'], answer: 2,
+    why: 'The attacker wins a tie at 6,000. Adding 2,000 puts your Leader at 7,000.'
+  },
+  {
+    question: 'You have one Life card and take one damage. Did you lose?',
+    options: ['Yes', 'No'], answer: 1,
+    why: 'You take the last Life card. You lose if your Leader takes damage when you already have zero Life.'
+  }
+];
+let index = 0, score = 0;
+const advance = $('#advance');
+function ask() {
+  const item = quiz[index];
+  $('#feedback').textContent = '';
+  $('#progress').textContent = 'Question ' + (index + 1) + ' of ' + quiz.length;
+  $('#question').textContent = item.question;
+  advance.hidden = true;
+  const answers = $('#answers');
+  answers.replaceChildren();
+  item.options.forEach((text, i) => {
+    const button = document.createElement('button');
+    button.className = 'chip';
+    button.textContent = text;
+    button.addEventListener('click', () => {
+      for (const option of answers.children) option.disabled = true;
+      button.setAttribute('aria-pressed', 'true');
+      const right = i === item.answer;
+      if (right) score++;
+      const last = index === quiz.length - 1;
+      const lead = right ? 'Correct. ' : 'The answer is “' + item.options[item.answer] + '”. ';
+      $('#feedback').textContent = lead + item.why;
+      if (last) $('#progress').textContent = 'Final score · ' + score + ' of ' + quiz.length;
+      advance.textContent = last ? 'Try again' : 'Next question →';
+      advance.hidden = false;
+    });
+    answers.append(button);
+  });
+}
+advance.addEventListener('click', () => {
+  index = (index + 1) % quiz.length;
+  if (!index) score = 0;
+  ask();
+  $('#question').focus();
+});
+ask();
+</script>
+</body>
+</html>
