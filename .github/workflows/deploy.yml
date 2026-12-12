@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html tutorial.html theme.css ui.js _site/
-          cp -r data img _site/
+          cp -r arena data img _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:

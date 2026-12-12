@@ -1,0 +1,235 @@
+import { decks } from './decks.mjs';
+import { power, counterValue, restedDon, blocker } from './engine.mjs';
+
+const icons = {
+  play: 'M5 3l15 9-15 9z',
+  watch: 'M2 12S6 4.5 12 4.5 22 12 22 12s-4 7.5-10 7.5S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  chart: 'M4 20V10m8 10V4m8 16v-7',
+  swap: 'M3 8h18l-5-5M21 16H3l5 5',
+  shuffle: 'M3 6h3c5 0 7 12 12 12h3l-3-3m0 6 3-3M3 18h3c1.5 0 2.6-1.2 3.5-2.5M14 9c1.5-2 2.5-3 4-3h3l-3-3m0 6 3-3',
+  list: 'M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2',
+  close: 'M5 5l14 14M5 19 19 5',
+  back: 'M20 12H4l7-7M4 12l7 7',
+  check: 'M4 12l5 5L20 6',
+  pause: 'M8 5v14m8-14v14',
+  previous: 'M18 5 7 12l11 7zM5 5v14',
+  next: 'M6 5l11 7-11 7zM19 5v14',
+  heart: 'M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5z',
+};
+export const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
+export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const colors = { R: 'Red', G: 'Green', U: 'Blue', P: 'Purple', B: 'Black', Y: 'Yellow' };
+const tint = c => `style="--tint:var(--${colors[c.col].toLowerCase()})"`;
+const pip = c => `<i class="dot" ${tint(c)}></i>${colors[c.col]}`;
+const tag = (d, c) => `<span class="meta">${pip(c)} · ${d.style}${d.custom ? ' · Edited' : ''}</span>`;
+const inspect = id => `../#card=${encodeURIComponent(id)}`;
+function art(c) {
+  return `<span class="art" ${tint(c)}><span>${esc(c.id)}</span><img alt="" src="https://static.dotgg.gg/onepiece/card/${c.p[0][0]}.webp" referrerpolicy="no-referrer"></span>`;
+}
+const segment = (key, labels, value) => `<div class="seg" role="group" aria-label="${key === 'level' ? 'AI difficulty' : 'Choose a deck for'}">${labels.map((label, i) =>
+  `<button data-act="${key}" data-n="${i}" aria-pressed="${i === value}">${label}</button>`).join('')}</div>`;
+
+export function lobby(cards, pair, seat, hard, saved) {
+  return `
+    <section class="intro line">
+      <div><h1>Arena</h1><p>Pick two decks to play against the AI or watch a match.</p></div>
+      <div class="line level"><strong>AI difficulty</strong>${segment('level', ['Normal', 'Hard'], +hard)}</div>
+    </section>
+    ${saved ? `<div class="line save"><span>Game in progress · ${saved.pair.map(d => d.name).join(' vs ')}</span><button class="pill" data-act="resume">Resume game</button></div>` : ''}
+    <div class="seats">
+      ${pair.map((d, i) => {
+        const c = cards[d.leader];
+        return `<article class="seat" ${tint(c)}>
+          <button class="choose" data-act="seat" data-n="${i}" aria-pressed="${seat === i}">
+            ${art(c)}
+            <span class="seat-body">
+              <span class="kicker">${i ? 'Opponent' : 'Your deck'}</span>
+              <strong>${d.name}</strong>${tag(d, c)}
+              <span class="leader">${esc(c.n)}</span>
+            </span>
+          </button>
+          <button data-act="edit" data-n="${i}" class="plain edit">${icon('list')} Deck list</button>
+        </article>`;
+      }).join('')}
+      <span class="versus" aria-hidden="true">VS</span>
+    </div>
+    <div class="line controls">
+      <button class="pill pill-solid" data-act="play">${icon('play')} Play vs AI</button>
+      <button class="pill" data-act="watch">${icon('watch')} Watch AI vs AI</button>
+      <button class="pill" data-act="simulate">${icon('chart')} Simulate 100 games</button>
+      <button class="plain" data-act="random">${icon('shuffle')} Random</button>
+      <button class="plain" data-act="swap">${icon('swap')} Swap seats</button>
+    </div>
+    <section id="simulation" aria-live="polite"></section>
+    <section class="library">
+      <div class="line"><h2>Choose a deck</h2>${segment('seat', ['Your deck', 'Opponent'], seat)}</div>
+      <div class="grid">${decks.map((d, i) => {
+        const c = cards[d.leader], picked = pair[seat].id === d.id;
+        return `<button class="tile" ${tint(c)} data-act="pick" data-n="${i}" aria-pressed="${picked}">
+          ${art(c)}
+          <span><strong>${d.name}</strong>${tag(d, c)}<span class="blurb">${d.blurb}</span></span>
+          ${picked ? icon('check') : ''}
+        </button>`;
+      }).join('')}</div>
+    </section>
+    <footer>Practice with six curated decks. Edit card counts in <b>Deck list</b>. The Arena automates some optional effects, DON!! returns and Counter targets. It doesn’t check tournament legality.
+    <a href="../tutorial.html">Learn how to play</a><br>Unofficial fan project. Card data via Punk Records, images via DotGG. ONE PIECE ©Eiichiro Oda/Shueisha, Toei Animation. Card game ©Bandai.</footer>`;
+}
+
+export function deckList(cards, draft) {
+  const d = decks.find(d => d.id === draft.id), c = cards[d.leader];
+  return `<div class="lead-card">${art(c)}<div>${tag(d, c)}
+    <h3><a href="${inspect(c.id)}" target="_blank">${esc(c.n)}</a></h3>
+    <p>${esc(c.fx)}</p></div></div>
+    <p>${d.blurb} Adjust the counts for this seat. Each card name opens in the browser.</p>
+    <div class="counts">${d.cards.map(([, id], i) => {
+      const card = cards[id];
+      return `<div class="count-row">
+        <span class="cost">${card.cost}</span>
+        <a target="_blank" href="${inspect(id)}" title="${esc(card.fx || card.n)}">${esc(card.n)} <small>${id}</small></a>
+        <button class="icon-btn" data-act="minus" aria-label="Remove a copy of ${id}" data-n="${i}">−</button>
+        <b id="qty${i}"></b>
+        <button class="icon-btn" data-act="plus" aria-label="Add a copy of ${id}" data-n="${i}">+</button>
+      </div>`;
+    }).join('')}</div>
+    <div class="line sticky"><b id="total" role="status"></b><button class="plain" data-act="reset">Reset list</button><button class="pill pill-solid" data-act="save">Use deck</button></div>`;
+}
+
+export function summary(pair, results, cards) {
+  const wins = results.filter(r => !r.winner).length;
+  return `<section class="results">
+    <div class="line"><h2>100 games</h2><span>${(results.reduce((n,r) => n + r.turn, 0) / results.length).toFixed(1)} turns on average</span></div>
+    <div class="bar" style="grid-template-columns:${wins}fr ${100-wins}fr">${pair.map((d, i) => `<i ${tint(cards[d.leader])}></i>`).join('')}</div>
+    <div class="line">${pair.map((d, i) => `<b>P${i+1} · ${d.name} · ${i ? 100-wins : wins}%</b>`).join('')}</div>
+    <button class="link-btn export" data-act="csv">Download CSV</button>
+    <details><summary>Watch a simulated game</summary><div class="games">${results.map((r,i) =>
+      `<button data-act="sample" class="pill" data-n="${i}">#${i+1} · P${r.winner+1} won in ${r.turn} turns</button>`).join('')}</div></details>
+  </section>`;
+}
+
+export function historyList(entries) {
+  if (!entries.length) return '<p>Finish a game against the AI to see your record and replay it here.</p>';
+  const wins = entries.filter(e => !e.winner).length;
+  return `<p>${wins} wins · ${entries.length - wins} losses · Last ${entries.length} games on this device</p>${entries.map((e,i) => `
+    <button data-act="history" data-n="${i}" class="line record">
+      <span><b>${e.winner ? 'Loss' : 'Win'} · ${e.pair.map(d => d.name).join(' vs ')}</b>
+      <small>${new Date(e.time).toLocaleDateString()} · ${e.hard ? 'Hard' : 'Normal'} · ${e.turn} turns</small></span>
+      ${icon('play')}
+    </button>`).join('')}`;
+}
+
+
+// Card clicks always open the inspector. Only highlighted cards offer actions.
+function choices(moves, area, index) {
+  return moves.filter(m => {
+    if (area === 'hand') return m.hand === index && m.type !== 'leader';
+    if (area === 'stage') return m.type === 'stage';
+    if (area === 'units') return m.from === index || (m.type === 'attach' && m.to === index) || (!index && m.type === 'leader');
+    return m.type === 'trigger';
+  });
+}
+
+export function cardPanel(g, cards, moves, side, area, index) {
+  const p = g.players[side];
+  const id = area === 'trigger' ? g.trigger : area === 'stage' ? p.stage.id : area === 'units' ? p.units[index].id : p.hand[index];
+  const c = cards[id];
+  const actions = side === 0 ? choices(moves, area, index) : [];
+  function label(m) {
+    const target = m.to == null ? '' : g.players[m.side ?? 1].units[m.to];
+    const which = target ? `${m.side === 0 ? 'your ' : ''}${esc(cards[target.id].n)} (${m.to ? '#' + m.to : 'Leader'})` : '';
+    switch (m.type) {
+      case 'attack': return `Attack ${which} · ${power(g, cards, 1, m.to)}`;
+      case 'attach': return 'Give 1 DON!!';
+      case 'block': return 'Block attack';
+      case 'replace': return 'Trash to make room';
+      case 'stage': return which ? `Give +1000 to ${which}` : 'Add 1 rested DON!!';
+      case 'leader':
+        if (m.hand != null) return `Ready Leader · Trash ${esc(cards[p.hand[m.hand]].n)}`;
+        if (id === 'ST01-001') return `Give 1 rested DON!! to ${which}`;
+        return which ? `Return ${which} to hand` : 'Trash 1 opposing Life';
+      default: {
+        const action = m.type === 'play' ? `Play · ${c.cost} DON!!` : m.type === 'trigger' ? 'Trigger' : `Counter +${counterValue(c)}`;
+        return which ? `${action} → ${which}` : action;
+      }
+    }
+  }
+  return [c.n, `<div class="detail">${art(c)}<div>${pip(c)} · ${id}
+    <h3>${c.k === 'L' ? c.life + ' Life' : 'Cost ' + c.cost}${c.pow != null ? ' · ' + c.pow + ' power' : ''}${c.ctr ? ' · +' + c.ctr + ' Counter' : ''}</h3>
+    <p>${esc(c.fx || '')}</p><p>${esc(c.tr || '')}</p><a href="${inspect(id)}" target="_blank">Open in card browser</a></div></div>
+    <div class="options">${actions.map(m => `<button class="pill" data-act="move" data-n="${moves.indexOf(m)}">${label(m)}</button>`).join('')}</div>`];
+}
+
+function prompt(g, cards, moves) {
+  const action = (type, title) => `<button class="pill pill-solid" data-act="move" data-n="${moves.findIndex(m => m.type === type)}">${title}</button>`;
+  if (!moves.length) return '<b>Opponent is playing…</b>';
+  const { battle } = g;
+  const strength = battle ? `${power(g, cards, 1, battle.from)} vs ${power(g, cards, 0, battle.to)}` : '';
+  switch (g.phase) {
+    case 'mulligan': return `<b>Keep your five cards or redraw once.</b>${action('keep','Keep hand')}${action('mulligan','Mulligan')}`;
+    case 'main': return `<b>${g.turn <= 2 ? 'Play a card or give DON!! · No attacks on your first turn.' : 'Select a highlighted card to play, boost or attack.'}</b>${action('end','End turn')}`;
+    case 'block': return `<b>${strength} · Select a Blocker or pass to Counters.</b>${action('pass','Don’t block')}`;
+    case 'counter': return `<b>${strength} · Select a Counter in hand or resolve the battle.</b>${action('pass','Resolve battle')}`;
+    case 'trigger': return `<b>Life · ${esc(cards[g.trigger].n)}</b><button class="pill" data-act="card" data-ref="0 trigger 0">View Trigger</button>${action('take','Take into hand')}`;
+    case 'replace': return `<b>Select a Character to trash and make room for ${esc(cards[g.pending.id].n)}.</b>`;
+  }
+}
+
+function field(g, cards, pair, moves, side, replay) {
+  const p = g.players[side];
+  function tile(area, i, id, stat, info) {
+    const c = cards[id], enabled = !side && choices(moves, area, i).length;
+    const rested = area === 'units' && p.units[i].rested;
+    const battle = g.battle && area === 'units' && (g.active === side ? g.battle.from : g.battle.to) === i;
+    return `<button class="piece ${rested ? 'rested' : ''} ${enabled ? 'enabled' : ''} ${battle ? 'fighting' : ''}" data-act="card" data-ref="${side} ${area} ${i}" title="${esc(c.n)} · ${esc(info)}">
+        ${art(c)}<b>${stat}</b><span>${esc(c.n)}</span><small>${info}</small></button>`;
+  }
+  const hand = replay || side === 0 ? p.hand.map((id,i) => {
+    const c = cards[id];
+    return tile('hand', i, id, c.cost + ' DON!!', (c.pow ?? (c.k === 'S' ? 'Stage' : 'Event')) + (counterValue(c) ? ' +'+counterValue(c) : ''));
+  }).join('') : '';
+  return `<section class="field" ${tint(cards[p.units[0].id])}>
+    <div class="stats"><b><i class="dot"></i>${replay ? 'P'+(side+1) : side ? 'AI' : 'You'} · ${pair[side].name}</b>
+      <strong>${icon('heart')}${p.life.length} Life</strong>
+      <strong title="${p.ready} active · ${restedDon(p)} rested · ${p.don - p.ready - restedDon(p)} attached">${p.ready}/${p.don} DON!!</strong>
+      <span>Hand ${p.hand.length}</span><span>Deck ${p.deck.length}</span>
+      <button class="link-btn" data-act="trash" data-n="${side}">Trash ${p.trash.length}</button>
+    </div>
+    <div class="row">${p.units.map((u,i) => {
+      const kind = !i ? 'Leader' : '#' + i + (blocker(cards[u.id]) ? ' Blocker' : '');
+      return tile('units', i, u.id, power(g,cards,side,i), kind + (u.don ? ' +'+u.don : '') + (u.rested ? ' · Rested' : ''));
+    }).join('')}${p.stage ? tile('stage', 0, p.stage.id, 'Stage', p.stage.rested ? 'Rested' : 'Active') : ''}</div>
+    ${replay ? `<details><summary>Hand (${p.hand.length})</summary><div class="row hand">${hand}</div></details>` :
+      side ? '' : `<div class="row hand">${hand || 'Empty hand'}</div>`}
+  </section>`;
+}
+
+export function table(g, cards, pair, moves, playback) {
+  const replay = !!playback;
+  const over = g.phase === 'over';
+  const turn = !g.turn ? 'Opening hands' : `Turn ${g.turn} · ${replay ? 'Player ' + (g.active+1) : g.active ? 'Opponent' : 'Your turn'}`;
+  return `<div class="match">
+    <div class="line toolbar">
+      <button class="plain" data-act="lobby">${icon('back')} Lobby</button>
+      <b>${turn}</b>
+      <button class="plain" data-act="log">${icon('list')} Game log</button>
+    </div>
+    ${replay ? `<div class="line playback">
+      <button class="icon-btn" data-act="prev" aria-label="Previous action">${icon('previous')}</button>
+      <button class="icon-btn" data-act="toggle" aria-label="${playback.playing ? 'Pause' : 'Play'}">${icon(playback.playing ? 'pause' : 'play')}</button>
+      <button class="icon-btn" data-act="next" aria-label="Next action">${icon('next')}</button>
+      <input type="range" id="seek" min="0" max="${playback.last}" value="${playback.index}" aria-label="Replay position">
+      <span>${playback.index}/${playback.last}</span>
+      <button class="pill" data-act="speed">${playback.speed}×</button>
+    </div>` : ''}
+    ${over ? `<div class="finish"><h2>${replay ? 'Player ' + (g.winner+1) + ' wins' : g.winner ? 'Defeat' : 'Victory'}</h2><p>${esc(g.log.at(-1))}</p>
+      <button class="pill pill-solid" data-act="rematch">Rematch</button>
+      <button class="pill" data-act="replay">Watch replay</button>
+      <button class="pill" data-act="lobby">Change decks</button></div>` : ''}
+    ${field(g,cards,pair,moves,1,replay)}
+    <div class="center" aria-live="polite">
+      <div>${esc(g.log.slice(-2).join('  ·  '))}</div>
+      ${over || replay ? '' : `<div class="line prompt">${prompt(g,cards,moves)}</div>`}
+    </div>
+    ${field(g,cards,pair,moves,0,replay)}
+  </div>`;
+}

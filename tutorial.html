@@ -37,8 +37,10 @@ h1, h2, h3 { font-family: var(--serif); line-height: 1.1; margin: 0; }
 h2 { font-size: clamp(30px, 3.3vw, 40px); letter-spacing: -.025em; margin-bottom: 18px; }
 h3 { font-size: 23px; margin-bottom: 10px; }
 .top { height: var(--bar); position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 20px; padding: env(safe-area-inset-top) var(--pad) 0; }
-.top .back { margin-left: auto; color: var(--muted); text-decoration: none; font-size: 16px; font-weight: 600; }
-.top .back:hover { color: var(--text); }
+.top .back, .top .arena { display: flex; align-items: center; min-height: 40px; white-space: nowrap; color: var(--muted); text-decoration: none; font-size: 16px; font-weight: 600; }
+.top .back { margin-left: auto; }
+.top .arena { color: var(--accent); }
+.top .back:hover, .top .arena:hover { color: var(--text); }
 .icon-btn { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; padding: 0; }
 main, footer { width: min(1090px, 100% - 2 * var(--pad)); margin: auto; }
 .pill { display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; padding: 0 19px; min-height: 44px; border-radius: 99px; font-weight: 600; font-size: 16px; }
@@ -175,6 +177,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   .math { gap: 12px; }
 }
 @media (max-width: 480px) {
+  .back span { display: none; }
   .example { grid-template-columns: 1fr; }
   .sample { width: 146px; margin: auto; }
   .cta { gap: 5px 14px; }
@@ -184,8 +187,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
 }
 @media (max-width: 380px) {
   .brand { font-size: 20px; gap: 5px; }
-  .top .back { font-size: 15px; white-space: nowrap; }
-  .back span { display: none; }
+  .top .back, .top .arena { font-size: 15px; }
 }
 </style>
 </head>
@@ -193,7 +195,8 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
 <div class="grain" aria-hidden="true"></div>
 <header class="top">
   <a href="./" class="brand">Log&nbsp;<b>Pose</b></a>
-  <a href="./" class="back"><span aria-hidden="true">← </span>Browse cards</a>
+  <a href="./" class="back" aria-label="Browse cards"><span aria-hidden="true">← Browse&nbsp;</span>Cards</a>
+  <a href="arena/" class="arena">Arena</a>
   <button class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>
 </header>
 <main>
