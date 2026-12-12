@@ -145,7 +145,10 @@ svg.i .dot { fill: currentColor; stroke: none; }
   padding: var(--safe-t) calc(22px + var(--safe-r)) 0 calc(22px + var(--safe-l));
 }
 .brand { font-size: 26px; }
+.sections { display: flex; align-items: center; gap: 18px; }
 .learn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; white-space: nowrap; text-decoration: none; font-weight: 600; color: var(--muted); }
+.learn.arena { color: var(--accent); }
+.learn .short { display: none; }
 .learn:hover { color: var(--text); }
 .search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 780px; margin: 0 0 0 auto; }
 .search .search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--faint); display: flex; pointer-events: none; }
@@ -553,7 +556,7 @@ button.kw:hover { filter: brightness(1.12); }
     gap: 0 12px; padding: var(--safe-t) calc(16px + var(--safe-r)) 10px calc(16px + var(--safe-l));
   }
   .brand { grid-area: brand; justify-self: start; }
-  .learn { grid-area: brand; justify-self: end; }
+  .sections { grid-area: brand; justify-self: end; }
   .top .ui-menu-btn { grid-area: theme; justify-self: end; }
   .actions { grid-area: actions; }
   .search { grid-area: search; max-width: none; margin: 0; }
@@ -635,6 +638,8 @@ button.kw:hover { filter: brightness(1.12); }
   .actions { gap: 6px; }
 }
 @media (max-width: 420px) {
+  .sections { gap: 12px; font-size: 15px; }
+  .learn svg { display: none; }
   .actions .btn-ghost .lbl { display: none; }
   .actions .btn-ghost { padding: 0 10px; }
   .insp-bar .btn-ghost .lbl { display: none; }
@@ -643,7 +648,8 @@ button.kw:hover { filter: brightness(1.12); }
 }
 @media (max-width: 380px) {
   .brand { font-size: 20px; gap: 5px; }
-  .learn svg { display: none; }
+  .learn .full { display: none; }
+  .learn .short { display: inline; }
 }
 @media (max-width: 360px) {
   .mbar .pips { gap: 4px; }
@@ -661,7 +667,10 @@ button.kw:hover { filter: brightness(1.12); }
 
 <header class="top" id="top">
   <a class="brand" href="./" id="brand">Log&nbsp;<b>Pose</b></a>
-  <a class="learn" href="tutorial.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>How to play</a>
+  <nav class="sections" aria-label="Sections">
+    <a class="learn arena" href="arena/">Arena</a>
+    <a class="learn" href="tutorial.html" aria-label="How to play guide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg><span class="full">How to play</span><span class="short">Guide</span></a>
+  </nav>
   <form class="search" id="search" role="search" autocomplete="off" novalidate>
     <span class="search-ico" data-icon="search"></span>
     <input id="q" type="search" name="q" aria-label="Search cards" placeholder="Search by name or type, or try o:draw c:r cost<=3"
