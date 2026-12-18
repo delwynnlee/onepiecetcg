@@ -1,7 +1,8 @@
 import { decks } from './decks.mjs';
-import { power, counterValue, restedDon, blocker } from './engine.mjs';
+import { power, counterValue, restedDon, blocker, fieldCost } from './engine.mjs';
 
 const icons = {
+  bolt: 'M14 2 4 14h7l-1 8 10-13h-7z',
   play: 'M5 3l15 9-15 9z',
   watch: 'M2 12S6 4.5 12 4.5 22 12 22 12s-4 7.5-10 7.5S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   chart: 'M4 20V10m8 10V4m8 16v-7',
@@ -23,7 +24,7 @@ const tint = c => `style="--tint:var(--${colors[c.col].toLowerCase()})"`;
 const pip = c => `<i class="dot" ${tint(c)}></i>${colors[c.col]}`;
 const tag = (d, c) => `<span class="meta">${pip(c)} · ${d.style}${d.custom ? ' · Edited' : ''}</span>`;
 const inspect = id => `../#card=${encodeURIComponent(id)}`;
-function art(c) {
+export function art(c) {
   return `<span class="art" ${tint(c)}><span>${esc(c.id)}</span><img alt="" src="https://static.dotgg.gg/onepiece/card/${c.p[0][0]}.webp" referrerpolicy="no-referrer"></span>`;
 }
 const segment = (key, labels, value) => `<div class="seg" role="group" aria-label="${key === 'level' ? 'AI difficulty' : 'Choose a deck for'}">${labels.map((label, i) =>
@@ -32,7 +33,7 @@ const segment = (key, labels, value) => `<div class="seg" role="group" aria-labe
 export function lobby(cards, pair, seat, hard, saved) {
   return `
     <section class="intro line">
-      <div><h1>Arena</h1><p>Pick two decks or <a href="#tutorial">play the tutorial</a> to learn the game.</p></div>
+      <div><h1>Arena</h1><p>Learn to read a card, use DON!! and battle in the <a href="#tutorial">playable tutorial</a>.</p></div>
       <div class="line level"><strong>AI difficulty</strong>${segment('level', ['Normal', 'Hard'], +hard)}</div>
     </section>
     ${saved ? `<div class="line save"><span>Game in progress · ${saved.pair.map(d => d.name).join(' vs ')}</span><button class="pill" data-act="resume">Resume game</button></div>` : ''}
@@ -58,6 +59,7 @@ export function lobby(cards, pair, seat, hard, saved) {
       <button class="pill" data-act="watch">${icon('watch')} Watch AI vs AI</button>
       <button class="pill" data-act="simulate">${icon('chart')} Simulate 100 games</button>
       <button class="plain" data-act="random">${icon('shuffle')} Random</button>
+      <button class="plain" data-act="glossary">Game terms</button>
       <button class="plain" data-act="swap">${icon('swap')} Swap seats</button>
     </div>
     <section id="simulation" aria-live="polite"></section>
@@ -119,6 +121,9 @@ export function historyList(entries) {
 }
 
 
+const onAttack = c => c.fx?.includes('[When Attacking]');
+const effectBanner = text => text ? `<div class="effect-banner">${icon('bolt')}<span>${esc(text)}</span></div>` : '';
+
 // Card clicks always open the inspector. Only highlighted cards offer actions.
 function choices(moves, area, index) {
   return moves.filter(m => {
@@ -133,18 +138,21 @@ export function cardPanel(g, cards, moves, side, area, index, guide) {
   const p = g.players[side];
   const id = area === 'trigger' ? g.trigger : area === 'stage' ? p.stage.id : area === 'units' ? p.units[index].id : p.hand[index];
   const c = cards[id];
+  const unit = area === 'units' && p.units[index];
+  const cost = unit && index ? fieldCost(cards, unit) : c.cost;
+  const strength = unit ? power(g, cards, side, index) : c.pow;
   const actions = side === 0 ? choices(moves, area, index) : [];
   let tip = guide?.text;
   if (guide && !side && area === 'units' && guide.hint) {
     if (p.units[index].rested) tip = 'This card has already attacked. Select an active attacker or use the hint.';
     else if (power(g, cards, side, index) < power(g, cards, 1, 0))
-      tip = 'Karoo has less power than Kaido. Look for an attacker with at least 5,000 power.';
+      tip = 'This card has less power than Kaido. Look for an attacker with at least 5,000 power.';
   }
   function label(m) {
     const target = m.to == null ? '' : g.players[m.side ?? 1].units[m.to];
     const which = target ? `${m.side === 0 ? 'your ' : ''}${esc(cards[target.id].n)} (${m.to ? '#' + m.to : 'Leader'})` : '';
     switch (m.type) {
-      case 'attack': return `Attack ${which} · ${power(g, cards, 1, m.to)}`;
+      case 'attack': return `Attack ${which} · ${strength} vs ${power(g, cards, 1, m.to)}`;
       case 'attach': return 'Give 1 DON!!';
       case 'block': return 'Block attack';
       case 'replace': return 'Trash to make room';
@@ -155,20 +163,51 @@ export function cardPanel(g, cards, moves, side, area, index, guide) {
         return which ? `Return ${which} to hand` : 'Trash 1 opposing Life';
       default: {
         const action = m.type === 'play' ? `Play · ${c.cost} DON!!` : m.type === 'trigger' ? 'Trigger' : `Counter +${counterValue(c)}`;
+        if (id === 'ST29-002' && m.type === 'play')
+          return which ? `${action} → Rest ${which}` : `${action} · Skip effect`;
         return which ? `${action} → ${which}` : action;
       }
     }
   }
   return [c.n, `<div class="detail">${art(c)}<div>${pip(c)} · ${id}
-    <h3>${c.k === 'L' ? c.life + ' Life' : 'Cost ' + c.cost}${c.pow != null ? ' · ' + c.pow + ' power' : ''}${c.ctr ? ' · +' + c.ctr + ' Counter' : ''}</h3>
-    <p>${esc(c.fx || '')}</p><p>${esc(c.tr || '')}</p><a href="${inspect(id)}" target="_blank">Open in card browser</a></div></div>
+    <h3>${c.k === 'L' ? c.life + ' Life' : 'Cost ' + cost}${strength != null ? ' · ' + strength + ' power' : ''}${c.ctr ? ' · +' + c.ctr + ' Counter' : ''}</h3>
+    ${unit ? `<p>${unit.rested ? 'Rested' : 'Active'} · ${unit.don} attached DON!!${unit.costDown ? ' · Reduced from cost ' + c.cost : ''}</p>` : ''}
+    <p>${esc(c.fx || '').replace('[When Attacking]', '<strong class="timing">When Attacking</strong>')}</p><p>${esc(c.tr || '')}</p><a href="${inspect(id)}" target="_blank">Open in card browser</a></div></div>
     ${guide && !actions.length && g.phase !== 'over' ? `<p class="tip">${esc(tip)}</p>` : ''}
     <div class="options">${actions.map(m => `<button class="pill" data-act="move" data-n="${moves.indexOf(m)}">${label(m)}</button>`).join('')}</div>`];
+}
+
+function attackPrompt(g, cards, moves) {
+  const source = cards[g.players[g.active].units[g.battle.from].id];
+  if (source.id === 'ST21-012') {
+    const rows = g.players[g.active].units.map((unit, i) => {
+      const name = esc(cards[unit.id].n) + (i ? ' #' + i : ' (Leader)');
+      const amounts = moves.filter(m => m.to === i).map(m =>
+        `<button class="pill" data-act="move" data-n="${moves.indexOf(m)}"
+          aria-label="Give ${m.count} rested DON!! to ${name}">+${m.count}</button>`);
+      return `<div class="boost-row"><span>${name}</span><small>${power(g,cards,g.active,i)}</small>${amounts.join('')}</div>`;
+    });
+    return `<div class="attack-prompt"><b>${icon('bolt')} Brook · When Attacking</b>
+      Give rested DON!! to one card
+      <div class="boost-list">${rows.join('')}</div>
+      <button class="plain" data-act="move" data-n="${moves.findIndex(m => m.type === 'pass')}">Skip effect</button></div>`;
+  }
+  const verbs = { 'ST12-008': 'Rest', 'ST29-002': 'Rest', 'ST06-005': '−4 cost', 'OP02-105': '−3 cost',
+    'OP08-042': 'Return to hand', 'OP07-106': 'K.O.' };
+  return `<div class="attack-prompt"><b>${icon('bolt')} ${esc(source.n)} · When Attacking</b>
+    <div class="effect-options">${moves.map((m,i) => {
+      if (m.type === 'pass') return `<button class="plain" data-act="move" data-n="${i}">Skip effect</button>`;
+      const unit = g.players[m.side].units[m.to];
+      const target = (m.side ? '' : 'Your ') + esc(cards[unit.id].n) + (m.to ? ' #' + m.to : ' (Leader)');
+      const label = `${verbs[source.id]} · ${target} (cost ${fieldCost(cards, unit)})`;
+      return `<button class="pill" data-act="move" data-n="${i}">${label}</button>`;
+    }).join('')}</div></div>`;
 }
 
 function prompt(g, cards, moves) {
   const action = (type, title) => `<button class="pill pill-solid" data-act="move" data-n="${moves.findIndex(m => m.type === type)}">${title}</button>`;
   if (!moves.length) return '<b>Opponent is playing…</b>';
+  if (g.phase === 'onAttack') return attackPrompt(g, cards, moves);
   const { battle } = g;
   const strength = battle ? `${power(g, cards, 1, battle.from)} vs ${power(g, cards, 0, battle.to)}` : '';
   switch (g.phase) {
@@ -206,12 +245,14 @@ function field(g, cards, pair, moves, side, replay, guided = false) {
     const name = guided ? tutorialNames[id] || c.n : c.n;
     const battle = g.battle && area === 'units' && (g.active === side ? g.battle.from : g.battle.to) === i;
     return `<button class="piece ${rested ? 'rested' : ''} ${enabled ? 'enabled' : ''} ${battle ? 'fighting' : ''}" data-act="card" data-ref="${side} ${area} ${i}" title="${esc(c.n)} · ${esc(info)}">
-        ${art(c)}<b>${stat}</b><span>${esc(name)}</span><small>${info}</small></button>`;
+        ${art(c)}<b>${stat}</b>
+        ${onAttack(c) ? `<i class="attack-bolt" aria-label="When Attacking" title="When Attacking">${icon('bolt')}</i>` : ''}
+        <span>${esc(name)}</span><small>${info}</small></button>`;
   }
   const hand = replay || side === 0 ? p.hand.map((id,i) => {
     const c = cards[id];
     if (guided) {
-      const detail = c.pow != null ? c.pow + ' power' : '+' + counterValue(c) + ' Counter';
+      const detail = c.pow != null ? c.pow + ' power' : counterValue(c) ? '+' + counterValue(c) + ' Counter' : 'Event';
       return tile('hand', i, id, 'Cost ' + c.cost, detail);
     }
     return tile('hand', i, id, c.cost + ' DON!!', (c.pow ?? (c.k === 'S' ? 'Stage' : 'Event')) + (counterValue(c) ? ' +'+counterValue(c) : ''));
@@ -231,7 +272,8 @@ function field(g, cards, pair, moves, side, replay, guided = false) {
         const status = u.rested ? 'Rested' : role;
         return tile('units', i, u.id, power(g,cards,side,i), u.don ? status + ' · ' + u.don + ' DON!!' : status);
       }
-      const kind = !i ? 'Leader' : '#' + i + (blocker(cards[u.id]) ? ' Blocker' : '');
+      const kind = !i ? 'Leader' : '#' + i + (blocker(cards[u.id]) ? ' Blocker' : '') +
+        (u.costDown ? ' · Cost ' + fieldCost(cards,u) : '');
       return tile('units', i, u.id, power(g,cards,side,i), kind + (u.don ? ' +'+u.don : '') + (u.rested ? ' · Rested' : ''));
     }).join('')}${p.stage ? tile('stage', 0, p.stage.id, 'Stage', p.stage.rested ? 'Rested' : 'Active') : ''}</div>
     ${guided && !side ? '<h3 class="hand-title">Your hand</h3>' : ''}
@@ -248,7 +290,10 @@ export function table(g, cards, pair, moves, playback) {
     <div class="line toolbar">
       <button class="plain" data-act="lobby">${icon('back')} Lobby</button>
       <b>${turn}</b>
-      <button class="plain" data-act="log">${icon('list')} Game log</button>
+      <div class="line resources">
+        <button class="plain" data-act="glossary">Game terms</button>
+        <button class="plain" data-act="log">${icon('list')} Log</button>
+      </div>
     </div>
     ${replay ? `<div class="line playback">
       <button class="icon-btn" data-act="prev" aria-label="Previous action">${icon('previous')}</button>
@@ -264,17 +309,20 @@ export function table(g, cards, pair, moves, playback) {
       <button class="pill" data-act="lobby">Change decks</button></div>` : ''}
     ${field(g,cards,pair,moves,1,replay)}
     <div class="center" aria-live="polite">
-      <div>${esc(g.log.slice(-2).join('  ·  '))}</div>
+      ${effectBanner(g.attackEffect)}
+      <div>${esc(g.log.slice(-2).filter(line => line !== g.attackEffect).join('  ·  '))}</div>
       ${over || replay ? '' : `<div class="line prompt">${prompt(g,cards,moves)}</div>`}
     </div>
     ${field(g,cards,pair,moves,0,replay)}
   </div>`;
 }
 
-const chapters = ['Your first turn', 'DON!! and attacks', 'Block and counter', 'Rush challenge', 'Life and Triggers', 'The winning hit'];
+const chapters = ['Your first turn', 'DON!! and attacks', 'Block and counter', 'Choose your crew', 'Life and Triggers', 'Attack effects'];
 
 function tutorialAction(g, guide) {
   if (g.phase === 'over') return '<button class="pill pill-solid" data-act="lobby">Choose a deck</button>';
+  if (g.phase === 'onAttack')
+    return '<button class="pill pill-solid" data-act="move" data-n="0">Give Karoo 2 rested DON!!</button>';
   const labels = { keep: 'Keep hand', end: 'End turn', pass: 'Resolve battle' };
   const action = labels[guide.moves[0].type];
   if (action) return `<button class="pill pill-solid" data-act="move" data-n="0">${action}</button>`;
@@ -284,7 +332,7 @@ function tutorialAction(g, guide) {
       <button class="plain" data-act="move" data-n="${guide.moves.findIndex(m => m.type === 'take')}">Take into hand</button>
     </div>`;
   if (guide.hint) return `<details class="hint"><summary>Show hint</summary>${esc(guide.hint)}</details>`;
-  return '<span class="target-key">Select the highlighted card</span>';
+  return `<span class="target-key">Select ${guide.moves.length > 1 ? 'a' : 'the'} highlighted card</span>`;
 }
 
 export function tutorialTable(session, cards) {
@@ -298,7 +346,10 @@ export function tutorialTable(session, cards) {
     <div class="line toolbar">
       <button class="plain" data-act="lobby">${icon('back')} Lobby</button>
       <b>${done ? 'Victory' : g.turn ? 'Turn ' + g.turn + ' · ' + turn : 'Opening hands'}</b>
-      <button class="plain" data-act="log">${icon('list')} Game log</button>
+      <div class="line resources">
+        <button class="plain" data-act="glossary">Game terms</button>
+        <button class="plain" data-act="log">${icon('list')} Log</button>
+      </div>
     </div>
     <div class="lesson-grid">
       <section class="coach" aria-label="Tutorial">
@@ -306,8 +357,9 @@ export function tutorialTable(session, cards) {
           <div class="kicker">${done ? 'Tutorial complete' : 'Tutorial · ' + chapter + ' of ' + chapters.length}</div>
           <progress max="${chapters.length}" value="${chapter}" aria-label="Tutorial progress"></progress>
           <h1 tabindex="-1">${esc(title)}</h1>
+          ${effectBanner(session.lastEffect)}
           <p>${esc(text)}</p>
-          ${battle ? `<div class="clash">Attack <b>${power(g,cards,1,battle.from)}</b> vs <b>${power(g,cards,0,battle.to)}</b> Defense</div>` : ''}
+          ${battle ? `<div class="clash">Attack <b>${power(g,cards,g.active,battle.from)}</b> vs <b>${power(g,cards,1-g.active,battle.to)}</b> Defense</div>` : ''}
           ${tutorialAction(g, guide)}
         </div>
         <ol class="chapters">${chapters.map((name, i) => {
@@ -316,6 +368,7 @@ export function tutorialTable(session, cards) {
           return `<li ${current ? 'aria-current="step"' : ''} class="${complete ? 'complete' : ''}">
             <span>${complete ? icon('check') : i + 1}</span>${name}</li>`;
         }).join('')}</ol>
+        <button class="plain review-guide" data-act="learn" data-n="0">Review card &amp; DON!!</button>
         <div class="lesson-tools">
           <button class="plain" data-act="undo" ${path.length ? '' : 'disabled'}>Undo</button>
           <button class="plain" data-act="restart" ${path.length ? '' : 'disabled'}>${done ? 'Play again' : 'Restart'}</button>

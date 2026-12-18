@@ -358,3 +358,44 @@ li { margin-bottom: 7px; }
   .lesson .hand .piece { align-self: flex-start; }
   .lesson .hand .piece span:not(.art) { font-size: 12px; }
 }
+
+/* Battle cues and quick reference */
+.attack-bolt {
+  position: absolute; right: 1px; top: -5px; display: grid; place-items: center;
+  width: 23px; height: 23px; border-radius: 50%; box-shadow: var(--sh-1);
+  background: #193f75; color: #ffdb76; border: 1px solid #ffe3a1;
+}
+.attack-bolt svg { fill: currentColor; width: 15px; height: 15px; }
+.effect-banner, .attack-prompt b {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-weight: 700; color: var(--accent); font-size: 17px;
+}
+.effect-banner { margin-bottom: 5px; }
+.coach .effect-banner { margin-top: 12px; align-items: flex-start; font-size: 16px; }
+.effect-banner svg, .attack-prompt svg { fill: currentColor; }
+.effect-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin-top: 10px; }
+.effect-options .pill { font-size: 15px; padding: 7px 12px; }
+.timing { padding: 1px 5px; background: var(--kw-timing); color: white; border-radius: 4px; }
+.review-guide { color: var(--accent); align-self: flex-start; font-size: 15px; }
+#panel details { border-top: 1px solid var(--line); }
+#panel summary { color: var(--text); }
+#panel details p { margin: 0 0 12px; }
+@media(max-width: 800px) {
+  .review-guide { min-height: 32px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+  .coach .effect-banner { justify-content: start; font-size: 15px; margin: 6px 0; }
+  .lesson .attack-bolt { width: 19px; height: 19px; }
+  .lesson .attack-bolt svg { width: 12px; height: 12px; }
+}
+@media(max-width: 540px) {
+  .toolbar .resources { gap: 10px; }
+  .toolbar .resources svg, .toolbar > .plain svg { display: none; }
+  .toolbar b { text-align: center; font-size: 15px; }
+  .lesson-tools { gap: 10px; }
+  .lesson .hand .piece > b { padding-inline: 4px; font-size: 11px; }
+}
+.boost-list { display: grid; margin: 10px auto 0; gap: 5px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.attack-prompt:has(.boost-list) { width: min(760px, 100%); }
+.boost-row { display: flex; gap: 8px; align-items: center; text-align: left; padding: 4px 6px 4px 10px; background: var(--well); border-radius: 12px; }
+.boost-row span { margin-right: auto; }
+.boost-row small { color: var(--muted); }
+.boost-row .pill { flex: none; width: 44px; min-height: 38px; padding: 0; }

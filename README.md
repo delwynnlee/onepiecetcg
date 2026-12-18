@@ -16,16 +16,16 @@ It's a static site with no build step. The card browser, Arena and tutorial shar
 
 ## Arena
 
-**[Play the tutorial](arena/#tutorial)** to learn through a guided match. Start with a fixed hand, practice blocking and using Counters, then plan your own attacks. Undo backs up one decision, including the opponent’s reply. Reloading keeps your place. The tutorial leaves saved matches and match history intact.
+**[Play the tutorial](arena/#tutorial)** to explore a Character and a Leader, try spending and attaching DON!!, then play a guided match. Choose Zoro’s Rush or Brook’s DON!! combo and see how Nami’s attack can double her power. Open **Game terms** during play for definitions. Undo backs up one decision, including the opponent’s reply. Reloading keeps your place. The tutorial leaves saved matches and match history intact.
 
-Choose **Your deck** or **Opponent**, then pick a deck. Open **Deck list** to adjust the counts for that seat. Each of the six practice lists has a Leader and 50 cards from a supported pool of 16 cards per color. The lists mix sets and don't enforce Standard rotation or restrictions.
+Choose **Your deck** or **Opponent**, then pick a deck. Open **Deck list** to adjust the counts for that seat. Each of the six practice lists has a Leader and 50 cards from a supported pool of 18 cards per color. The lists mix sets and don't enforce Standard rotation or restrictions.
 
-- **Play vs AI** randomly chooses a starting player. Keep your opening hand or take one mulligan. Select highlighted cards to see legal actions and targets. The DON!! display shows active and total DON!! on the field. During defense, choose a Blocker before using Counters. See [How to play](tutorial.html) for the rules.
+- **Play vs AI** randomly chooses a starting player. Keep your opening hand or take one mulligan. Select highlighted cards to see legal actions and targets. The DON!! display shows active and total DON!! on the field. A lightning bolt marks **When Attacking** effects. Choose targets before the defender can block or counter. See [How to play](tutorial.html) for the rules.
 - **Watch AI vs AI** lets you pause, step through decisions, scrub the timeline, change speed and inspect either hand. Normal and Hard use different heuristics. Hard plans for extra attacks and holds back resources for defense.
 - **Simulate 100 games** gives each deck 50 starts. Review the win split, download a CSV or watch any game. These results reflect the AI's decisions and the practice lists.
 - **Game log** exports text or JSON up to the current action. **Match history** keeps the last 50 completed games against the AI. The lobby also offers to resume one unfinished game. These features use browser storage.
 
-The engine implements effects for the included cards only. It automates some optional effects (such as Apoo resting an opposing DON!!), applies Counters to the battle target and returns DON!! in rested, attached, then active order. It skips empty defense steps. Recordings depend on the deck snapshots, seed and legal move order. Bump the storage version in `arena/app.mjs` if changing that order.
+The engine implements effects for the included cards only. It automates some optional effects (such as Apoo resting an opposing DON!! and Zoro-Juurou gaining DON!!), applies Counters to the battle target and returns DON!! in rested, attached, then active order. It skips empty defense steps. Recordings depend on the deck snapshots, seed and legal move order. Bump the storage version in `arena/app.mjs` if changing that order.
 
 ## Run it
 
@@ -41,7 +41,7 @@ It's published by `.github/workflows/deploy.yml` on every push to `main`. That n
 Run the Arena checks with Node.js 20 or later. They require no packages.
 
 ```sh
-node --test tests/arena.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ## Files
@@ -50,7 +50,7 @@ node --test tests/arena.test.mjs
 | --- | --- |
 | `index.html` | Card browser, styles and script |
 | `arena/` | Lobby, practice decks, rules engine, AI, match controls and replays |
-| `tests/arena.test.mjs` | Deck, turn and battle checks and seeded simulations across all deck pairs |
+| `tests/` | Deck, tutorial, battle and attack effect checks plus seeded simulations across all deck pairs |
 | `tutorial.html` | Beginner guide, battle example and quiz |
 | `theme.css` | Dark and light themes and the shared control styles |
 | `ui.js` | Theme menu, keyboard shortcuts sheet, swipe, and Back-closes-overlay (adapted from Tutor's) |

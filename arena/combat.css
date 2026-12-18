@@ -1,0 +1,46 @@
+/* The effects sit on their own layer so scrolling cards and game controls
+   stay interactive. Only the overlay moves. */
+.match, .lesson { position: relative; }
+.combat-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.combat-layer > div { position: absolute; }
+.combat-slash {
+  height: 16px; margin-top: -8px; transform-origin: left center;
+  background: linear-gradient(transparent 5%, #ff8616 34%, #fffac3 44% 56%, #ffaf23 66%, transparent 95%);
+  clip-path: polygon(0 50%, 86% 0, 100% 50%, 86% 100%);
+  animation: combat-strike 360ms ease-out both;
+}
+.combat-spark {
+  width: 96px; height: 96px; translate: -50% -50%; border-radius: 50%;
+  background: repeating-conic-gradient(#fff6b1 0 4deg, transparent 4deg 25deg);
+  border: 3px solid #ffdc68; box-shadow: 0 0 18px #ffa319, inset 0 0 24px #ffb51a;
+  animation: combat-burst 390ms ease-out both;
+}
+.combat-badge {
+  translate: -50% -50%; padding: 5px 12px 7px; border-radius: 10px;
+  text-align: center; white-space: nowrap; color: #fff5d9; background: #481813;
+  border: 2px solid #ffb454; box-shadow: 0 4px 16px #0007;
+  font: italic 900 clamp(20px, 2.4vw, 30px)/1.1 var(--sans);
+  animation: combat-result 1450ms ease-out both;
+}
+.combat-badge.guard { background: #10333e; border-color: #6cedec; color: #edffff; }
+.combat-badge small { display: block; margin-top: 3px; font: 600 14px/1.15 var(--sans); }
+@keyframes combat-strike {
+  from { transform: translateX(0) scaleX(0); }
+  46% { transform: translateX(0) scaleX(1); }
+  to { transform: translateX(100%) scaleX(0); }
+}
+@keyframes combat-burst {
+  from { transform: scale(.25); }
+  to { transform: scale(1.5); opacity: 0; }
+}
+@keyframes combat-result {
+  from { opacity: 0; transform: scale(.6); }
+  12% { transform: scale(1.08); }
+  20%, 75% { opacity: 1; transform: scale(1); }
+  to { transform: translateY(-14px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combat-slash, .combat-spark { display: none; }
+  .combat-badge { animation: combat-hold 1450ms both; }
+  @keyframes combat-hold { to { opacity: 1; } }
+}

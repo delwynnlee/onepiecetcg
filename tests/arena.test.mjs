@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { decks, validateDeck } from '../arena/decks.mjs';
 import { create, legal, apply, power } from '../arena/engine.mjs';
 import { choose } from '../arena/ai.mjs';
+import { basics, donStart, lastStep } from '../arena/basics.mjs';
+import { tutorialTable } from '../arena/views.mjs';
 import { tutorial } from '../arena/tutorial.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
@@ -242,11 +244,35 @@ test('both AI levels complete all matchups and reproduce a seeded game', () => {
   }
 });
 
+test('all six card reading checks give feedback and progress into DON!! practice', () => {
+  const answers = [0, 1, 0, 1, 0, 1];
+  assert.equal(answers.length, donStart);
+  answers.forEach((correct, step) => {
+    const prompt = basics(cards, step);
+    assert.match(prompt, /class="hotspot"/);
+    assert.match(prompt, /class="answers"/);
+    assert.match(basics(cards, step, correct), /class="correct"/);
+    assert.match(basics(cards, step, 1 - correct), /class="retry"/);
+  });
+  for (const [i, ready] of [3, 1, 0, 0, 3].entries()) {
+    const screen = basics(cards, donStart + i);
+    assert.equal(screen.match(/class="token Active"/g)?.length || 0, ready);
+    assert.equal(screen.includes('class="tucked"'), i === 2 || i === 3);
+    assert.equal(screen.includes('<em>6,000</em>'), i === 2);
+  }
+  assert.match(basics(cards, lastStep), /Start guided match/);
+});
+
 test('every guided choice leads to victory through real, replayable Arena moves', () => {
   const chapters = new Set();
   const actions = new Set();
+  const finishers = new Set();
   const explore = path => {
-    const { game, guide, record } = tutorial(cards, path);
+    const session = tutorial(cards, path);
+    const { game, guide, record } = session;
+    const screen = tutorialTable(session, cards);
+    if (game.phase === 'onAttack') assert.match(screen, /Give Karoo 2 rested DON!!/);
+    if (session.lastEffect) assert.match(screen, /class="effect-banner"/);
     chapters.add(guide.chapter);
     if (game.phase !== 'over') {
       assert.equal(game.actor, 0);
@@ -258,6 +284,10 @@ test('every guided choice leads to victory through real, replayable Arena moves'
       return;
     }
     assert.equal(game.winner, 0);
+    const partner = game.players[0].units[3].id;
+    finishers.add(partner);
+    assert.ok(game.log.some(line => line.includes('Nami reveals Usopp') && line.includes('+3000')));
+    if (partner === 'ST21-012') assert.ok(game.log.includes('Brook gives 2 rested DON!! to Karoo.'));
     assert.equal(game.players[1].life.length, 0);
     const replay = create(record.pair, cards, record.seed);
     for (const i of record.actions) apply(replay, cards, legal(replay, cards)[i]);
@@ -265,8 +295,9 @@ test('every guided choice leads to victory through real, replayable Arena moves'
   };
 
   explore([]);
+  assert.deepEqual(finishers, new Set(['OP01-025', 'ST21-012']));
   assert.deepEqual([...chapters], [1, 2, 3, 4, 5, 6]);
-  for (const type of ['play', 'attach', 'leader', 'attack', 'block', 'counter', 'trigger']) {
+  for (const type of ['play', 'attach', 'leader', 'attack', 'effect', 'block', 'counter', 'trigger']) {
     assert.ok(actions.has(type), type);
   }
 });

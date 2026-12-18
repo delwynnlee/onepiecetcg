@@ -1,4 +1,4 @@
-import { power, counterValue, blocker, restedDon } from './engine.mjs';
+import { power, counterValue, blocker, restedDon, fieldCost, attackOptions, drawsOnAttack } from './engine.mjs';
 
 // Both levels choose from the same legal moves as the human. Ties use move order
 // so that a seed and the human's choices are enough to replay a match.
@@ -66,6 +66,29 @@ export function choose(g, cards, moves, hard) {
     });
     return trigger || of('take')[0];
   }
+  if (g.phase === 'onAttack') {
+    const { from, to } = g.battle;
+    const id = own(from).id;
+    const effect = best(of('effect'), m => {
+      // Brook can boost himself during the attack. Preserve the rest for
+      // other attackers only when he already beats his target comfortably.
+      if (id === 'ST21-012') {
+        if (m.to === from) return m.count + (mine(from) <= theirs(to) ? 10 : 0);
+        if (me.units[m.to].rested || me.units[m.to].played === g.turn) return -Infinity;
+        return m.count + (mine(m.to) < theirs(0) ? 4 : 1);
+      }
+      if (m.side === side) return -Infinity; // Keep our crew in play.
+      const target = foe.units[m.to];
+      const cost = fieldCost(cards, target);
+      if (id === 'ST06-005' || id === 'OP02-105') {
+        const reach = id === 'ST06-005' ? 6 : 5;
+        return removal(m) + (cost > 2 && cost <= reach ? 10 : 0);
+      }
+      if (m.to === to && mine(from) >= theirs(to)) return -Infinity;
+      return removal(m) + (blocker(enemy(m.to)) && !target.rested ? 10 : 0);
+    });
+    return effect || of('pass')[0];
+  }
 
   if (g.battle) {
     const { from, to } = g.battle;
@@ -104,6 +127,18 @@ export function choose(g, cards, moves, hard) {
   const stage = of('stage');
   if (stage.length && stage[0].to == null) return stage[0];
   const attachments = of('attach');
+  // Activate the one-DON!! effects while a useful enemy target is present.
+  // Cost reductions are particularly valuable with Gum-Gum Pistol in hand.
+  const pistol = hand.find(c => c.id === 'ST08-015' && c.cost <= ready);
+  if (ready > 0) {
+    const enable = attachments.find(m => {
+      if (!swings.includes(m.to) || me.units[m.to].don) return false;
+      if (own(m.to).id === 'OP02-105' && (!pistol || pistol.cost === ready)) return false;
+      return !attackOptions(g, cards, m.to).length &&
+        attackOptions(g, cards, m.to, 1).some(target => target.side !== side);
+    });
+    if (enable) return enable;
+  }
   if (hard && ready && leader === 'ST09-001' && !me.units[0].don && me.life.length <= 2)
     return attachments.find(m => m.to === 0);
   if (g.turn > 2 && !double) {
@@ -115,6 +150,12 @@ export function choose(g, cards, moves, hard) {
   }
   if (leader === 'ST02-001' && leaders.length && (!hard || finish || me.hand.length > 1 || foe.life.length <= 1))
     return best(leaders, m => -(hand[m.hand].ctr || 0) - hand[m.hand].cost);
+
+  if (pistol && !moves.some(m => m.type === 'play' && hand[m.hand].id === 'ST08-015')) {
+    const setup = attacks.find(m => !m.to && ['ST06-005', 'OP02-105'].includes(own(m.from).id)
+      && attackOptions(g, cards, m.from).length);
+    if (setup) return setup;
+  }
 
   // Build a board first. Hard reserves a Counter Event in danger and favors
   // immediate attackers or removal over developing when the game can end.
@@ -143,16 +184,25 @@ export function choose(g, cards, moves, hard) {
 
   // Spread DON!! to enable more attacks and keep a Blocker active.
   const free = [...stage, ...(leader === 'ST01-001' ? leaders : [])];
+  const ability = i => {
+    switch (own(i).id) {
+      case 'OP04-011': return true; // The top card is unknown.
+      case 'OP05-067': return me.life.length <= 3 && me.don < 10;
+      default: return drawsOnAttack(g, i) || attackOptions(g, cards, i).some(m => m.side !== side || m.count);
+    }
+  };
+  const useful = new Set(swings.filter(ability));
   const attack = best(attacks, m => {
     const { from, to } = m;
     if (to && protectedKaido(foe, foe.units[to])) return -Infinity;
     if (hard && !finish && blocker(own(from)) && own(from).id !== 'ST02-013') return -Infinity;
     const gap = (mine(from) - theirs(to)) / 1000;
-    if (gap + ready + free.filter(b => b.to === from).length < 0) return -Infinity;
+    if (!useful.has(from) && gap + ready + free.filter(b => b.to === from).length < 0) return -Infinity;
     const target = !to ? (finish ? 20 : 7) : hard ? value(enemy(to)) : 0;
     const rush = blocked && own(from).id === 'ST01-012' ? 4 : 0;
     const black = leader === 'ST08-001' && !from ? -1 : 0;
-    return target + Math.min(2, gap) + rush + black + (double && !from ? 20 : 0);
+    const priority = useful.has(from) ? 3 : own(from).id === 'OP01-052' ? -2 : 0;
+    return target + Math.min(2, gap) + rush + black + priority + (double && !from ? 20 : 0);
   });
   if (!attack) return end;
   const { from, to } = attack;
@@ -161,5 +211,5 @@ export function choose(g, cards, moves, hard) {
   const attach = attachments.find(m => m.to === from);
   const remaining = ready - (double ? 3 : 0) - (mine(from) >= theirs(to) ? attackReserve : 0);
   if (attach && remaining > 0 && (swings.length === 1 || double || mine(from) < theirs(to) + 2000)) return attach;
-  return mine(from) >= theirs(to) ? attack : end;
+  return mine(from) >= theirs(to) || useful.has(from) ? attack : end;
 }

@@ -1,6 +1,9 @@
 import { decks, validateDeck } from './decks.mjs';
 import { create, legal, apply } from './engine.mjs';
 import { choose } from './ai.mjs';
+import { basics, lastStep } from './basics.mjs';
+import { glossary } from './glossary.mjs';
+import { combat } from './combat.mjs';
 import { tutorial } from './tutorial.mjs';
 import { lobby, deckList, summary, historyList, table, tutorialTable, cardPanel, icon, esc } from './views.mjs';
 
@@ -29,7 +32,7 @@ function restorePair(list) {
 }
 
 function persist() {
-  try { localStorage.setItem(key, JSON.stringify({ pair, hard, saved, history })); }
+  try { localStorage.setItem(key, JSON.stringify({ deckVersion: 2, pair, hard, saved, history })); }
   catch { /* Storage can be disabled. Keep playing in memory. */ }
 }
 
@@ -43,7 +46,23 @@ function modal(title, html) {
 dialog.addEventListener('close', schedule);
 dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
-function showLesson(path) {
+function learn(step = 0, answer) {
+  clearTimeout(timer);
+  game = record = playback = lesson = null;
+  moves = [];
+  const path = window.history.state?.tutorialPath;
+  if (!Number.isInteger(step) || step < 0 || step > lastStep) step = 0;
+  window.history.replaceState({ step, answer, tutorialPath: path }, '', location.href);
+  document.title = 'Play tutorial · Log Pose';
+  root.innerHTML = basics(cards, step, answer, !!path);
+  const focus = answer == null ? 'h1' : '.quick .pill:not([aria-pressed=true])';
+  root.querySelector(focus).focus({ preventScroll: true });
+  if (answer == null) root.querySelector('h1').scrollIntoView({ block: 'nearest' });
+  else root.querySelector('.quick').scrollIntoView({ block: 'nearest' });
+}
+
+function showLesson(path, move) {
+  const before = game;
   clearTimeout(timer);
   playback = null;
   lesson = tutorial(cards, path);
@@ -64,10 +83,10 @@ function showLesson(path) {
     row.scrollLeft = target.offsetLeft - (row.clientWidth - target.offsetWidth) / 2;
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  if (move) combat(root, before, game, move);
 }
 
 function leaveLesson() {
-  if (!lesson) return;
   lesson = null;
   document.title = 'Arena · Log Pose';
   if (location.hash === '#tutorial') window.history.replaceState(null, '', location.pathname + location.search);
@@ -75,8 +94,10 @@ function leaveLesson() {
 
 function route() {
   if (dialog.open) dialog.close();
-  if (location.hash === '#tutorial') showLesson(window.history.state?.tutorialPath ?? []);
-  else showLobby(true);
+  if (location.hash !== '#tutorial') return showLobby(true);
+  const { step, answer, tutorialPath } = window.history.state || {};
+  if (step == null && Array.isArray(tutorialPath)) showLesson(tutorialPath);
+  else learn(step, answer);
 }
 
 function showLobby(reset = false) {
@@ -140,7 +161,9 @@ function start(r) {
   render();
 }
 function advance(i) {
-  apply(game, cards, moves[i]);
+  const before = structuredClone(game);
+  const move = moves[i];
+  apply(game, cards, move);
   record.actions.push(i);
   if (game.phase === 'over') {
     saved = null;
@@ -150,6 +173,7 @@ function advance(i) {
   }
   persist();
   render();
+  combat(root, before, game, move);
 }
 
 function simulate(r) {
@@ -188,10 +212,15 @@ function watch(r) {
   seek(0, true);
 }
 function seek(i, play = false) {
+  const prev = playback.index;
   playback.index = Math.max(0, Math.min(i, playback.last));
   playback.playing = play && playback.index < playback.last;
   game = playback.frames[playback.index];
   render();
+  if (playback.index === prev + 1) {
+    const before = playback.frames[prev];
+    combat(root, before, game, legal(before, cards)[record.actions[prev]]);
+  }
 }
 function schedule() {
   clearTimeout(timer);
@@ -199,7 +228,7 @@ function schedule() {
   if (playback) {
     if (playback.playing) timer = setTimeout(() => seek(playback.index+1, true), 1050 / playback.speed);
   } else if (game.actor === 1 && moves.length) {
-    timer = setTimeout(() => advance(moves.indexOf(choose(game, cards, moves, record.hard))), 600);
+    timer = setTimeout(() => advance(moves.indexOf(choose(game, cards, moves, record.hard))), game.attackEffect ? 1800 : 800);
   }
 }
 function render() {
@@ -229,6 +258,10 @@ document.addEventListener('click', e => {
   const {act, ref} = button.dataset, i = +button.dataset.n;
   switch (act) {
     case 'close': dialog.close(); break;
+    case 'glossary': modal('Game terms', glossary()); break;
+    case 'learn': learn(i); break;
+    case 'answer': learn(window.history.state.step, i); break;
+    case 'lesson': showLesson(window.history.state?.tutorialPath ?? []); break;
     case 'lobby': showLobby(true); break;
     case 'seat': seat = i; showLobby(); break;
     case 'level': hard = !!i; update(); break;
@@ -300,7 +333,7 @@ document.addEventListener('click', e => {
     case 'restart': showLesson([]); break;
     case 'move':
       if (dialog.open) dialog.close();
-      if (lesson) showLesson([...lesson.path, i]);
+      if (lesson) showLesson([...lesson.path, i], moves[i]);
       else advance(i);
       break;
     case 'rematch': start(fresh(record.pair, record.hard)); break;
@@ -321,7 +354,9 @@ async function init() {
   try {
     const state = JSON.parse(localStorage.getItem(key));
     if (state) {
-      pair = restorePair(state.pair);
+      // Update unedited lobby defaults only. Recordings always use their exact old lists.
+      pair = restorePair(state.pair).map((deck,i) => !state.deckVersion && !state.pair[i].custom
+        ? decks.find(d => d.id === deck.id) : deck);
       hard = !!state.hard;
       history = state.history.map(r => ({ ...r, pair: restorePair(r.pair) }));
       if (state.saved) {
