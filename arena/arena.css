@@ -248,3 +248,113 @@ li { margin-bottom: 7px; }
   .seat strong { font-size: 20px; }
 }
 @media(prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Guided match. Keep the instruction beside the board on desktop and
+   between the two fields on phones so the player's cards stay in reach. */
+.intro a { font-weight: 600; color: var(--accent); }
+.lesson .toolbar { padding: 10px 0; }
+.lesson-grid {
+  display: grid; gap: 16px;
+  grid-template-columns: minmax(295px, 31%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+.lesson .field { min-width: 0; padding: 18px; }
+.lesson .stats { gap: 7px 14px; }
+.lesson .piece { width: clamp(90px, 9vw, 116px); }
+.lesson .row { gap: 9px; position: relative; }
+.lesson .piece.enabled .art {
+  outline: 3px solid var(--accent); outline-offset: 3px;
+  box-shadow: 0 0 18px var(--accent-soft);
+}
+.lesson .piece.enabled > b { color: var(--bg); background: var(--accent); }
+.lesson .piece.enabled > span:not(.art) { color: var(--accent); }
+.don-summary { display: flex; align-items: center; gap: 16px; padding: 9px 0 2px; color: var(--muted); font-size: 15px; }
+.don-summary > b { color: var(--accent); }
+.don-summary span b { color: var(--text); }
+.lesson .hand-title {
+  padding-top: 12px; margin: 14px 0 0; border-top: 1px solid var(--line);
+  font: 700 13px var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.lesson .hand { border: 0; margin-top: 0; }
+.coach {
+  grid-row: span 2; display: flex; flex-direction: column; min-width: 0; padding: 24px 22px 8px;
+  border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: var(--sh-1);
+  background: linear-gradient(145deg, var(--glow-2), transparent 55%), var(--surface);
+}
+.coach .kicker { display: flex; gap: 10px; align-items: center; }
+.coach .kicker::before { content: ""; width: 26px; height: 26px; background: url("../img/logpose.svg") center/contain no-repeat; }
+.coach progress {
+  display: block; width: 100%; height: 5px; margin: 14px 0 22px; border: 0; border-radius: 8px;
+  overflow: hidden; appearance: none; background: var(--well); color: var(--accent);
+}
+.coach progress::-webkit-progress-bar { background: var(--well); }
+.coach progress::-webkit-progress-value { background: var(--accent); }
+.coach progress::-moz-progress-bar { background: var(--accent); }
+.coach h1 { font-size: clamp(27px, 2.7vw, 34px); letter-spacing: -.035em; outline: 0; scroll-margin-top: 55px; }
+.coach p { margin: 12px 0 18px; font-size: 18px; line-height: 1.45; }
+.coach .pill { width: 100%; min-height: 46px; }
+.clash { display: flex; justify-content: center; align-items: center; gap: 6px; margin: -2px 0 13px; font-size: 15px; }
+.clash b { color: var(--accent); }
+.trigger-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; }
+.hint summary { color: var(--accent); font-weight: 600; }
+.target-key { display: inline-flex; gap: 10px; align-items: center; color: var(--accent); font-weight: 600; }
+.target-key::before { content: ""; width: 11px; height: 16px; border: 2px solid; border-radius: 3px; transform: rotate(9deg); }
+.tip { padding: 12px; border-radius: 12px; color: var(--text); background: var(--well); }
+.chapters { padding: 18px 0 8px; margin: 24px 0 0; border-top: 1px solid var(--line); }
+.chapters li { display: flex; align-items: center; gap: 12px; list-style: none; color: var(--muted); margin: 0 0 12px; }
+.chapters span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); font-size: 14px; border-radius: 50%; }
+.chapters .complete span { background: var(--well); color: var(--good); }
+.chapters svg { width: 16px; height: 16px; }
+.chapters [aria-current] { color: var(--text); font-weight: 700; }
+.chapters [aria-current] span { color: var(--bg); background: var(--accent); border-color: transparent; }
+.lesson-tools { display: flex; justify-content: space-between; margin-top: auto; border-top: 1px solid var(--line); padding-top: 4px; }
+@media(max-width: 970px) {
+  .lesson .field { padding: 12px; }
+  .lesson .stats b { flex-basis: 100%; }
+  .coach { padding: 18px 16px 6px; }
+  .lesson .piece { width: 86px; }
+  .lesson-grid { gap: 12px; }
+}
+@media(max-width: 800px) {
+  .lesson-grid { display: flex; flex-direction: column; gap: 10px; }
+  .lesson .opponent { order: -1; }
+  .lesson .toolbar { padding: 0; }
+  .lesson .field { padding: 9px 11px; }
+  .lesson .stats { gap: 3px 10px; }
+  .lesson .stats b { flex-basis: auto; }
+  .lesson .opponent .row { padding-top: 7px; }
+  .lesson .opponent .piece { width: 66px; }
+  .lesson .opponent .piece small { display: none; }
+  .lesson .piece { width: 76px; }
+  .lesson .row { gap: 6px; padding-top: 10px; }
+  .lesson .hand-title { padding-top: 6px; margin-top: 6px; font-size: 11px; }
+  .coach { position: relative; padding: 13px 14px; }
+  .coach h1 { font-size: 23px; }
+  .coach p { font-size: 16px; line-height: 1.3; margin: 5px 0 9px; }
+  .coach .kicker { font-size: 11px; gap: 5px; }
+  .coach .kicker::before { width: 19px; height: 19px; }
+  .coach progress { margin: 8px 0 10px; height: 3px; }
+  .coach .pill { width: auto; min-height: 39px; padding: 0 22px; }
+  .chapters { display: none; }
+  .lesson-tools { position: absolute; top: 1px; right: 14px; gap: 18px; font-size: 14px; padding: 0; border: 0; }
+  .clash { display: inline-flex; margin: 0 12px 6px 0; font-size: 14px; }
+  .target-key { font-size: 15px; }
+  .hint summary { padding: 0; }
+}
+@media(max-width: 540px) {
+  .don-summary { font-size: 13px; gap: 10px; padding-top: 4px; }
+  .lesson .stats span, .lesson .stats .link-btn { display: none; }
+  .lesson .stats { font-size: 13px; gap: 5px; }
+  .lesson .stats b { margin-right: auto; }
+  .lesson .stats strong { gap: 3px; }
+  .lesson .stats .dot { margin-right: 4px; }
+  .lesson .piece > b { font-size: 12px; }
+  .lesson .opponent .piece { width: 76px; font-size: 12px; }
+  .lesson .opponent .piece .art { width: 48px; }
+  .lesson .row { padding-inline: 2px; }
+  .lesson .hand .piece { width: clamp(64px, 17vw, 78px); }
+  .lesson .piece .art { font-size: 9px; }
+  .lesson .piece small { font-size: 11px; }
+  .lesson .hand .piece { align-self: flex-start; }
+  .lesson .hand .piece span:not(.art) { font-size: 12px; }
+}

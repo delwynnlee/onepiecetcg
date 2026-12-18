@@ -16,6 +16,8 @@ It's a static site with no build step. The card browser, Arena and tutorial shar
 
 ## Arena
 
+**[Play the tutorial](arena/#tutorial)** to learn through a guided match. Start with a fixed hand, practice blocking and using Counters, then plan your own attacks. Undo backs up one decision, including the opponent’s reply. Reloading keeps your place. The tutorial leaves saved matches and match history intact.
+
 Choose **Your deck** or **Opponent**, then pick a deck. Open **Deck list** to adjust the counts for that seat. Each of the six practice lists has a Leader and 50 cards from a supported pool of 16 cards per color. The lists mix sets and don't enforce Standard rotation or restrictions.
 
 - **Play vs AI** randomly chooses a starting player. Keep your opening hand or take one mulligan. Select highlighted cards to see legal actions and targets. The DON!! display shows active and total DON!! on the field. During defense, choose a Blocker before using Counters. See [How to play](tutorial.html) for the rules.

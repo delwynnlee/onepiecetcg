@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { decks, validateDeck } from '../arena/decks.mjs';
 import { create, legal, apply, power } from '../arena/engine.mjs';
 import { choose } from '../arena/ai.mjs';
+import { tutorial } from '../arena/tutorial.mjs';
 
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8'));
 const cards = Object.fromEntries(data.cards.map(c => [c.id, c]));
@@ -238,5 +239,34 @@ test('both AI levels complete all matchups and reproduce a seeded game', () => {
     for (const a of decks) for (const b of decks) simulate([a, b], seed++, hard);
     const pair = [decks[1], decks[2]];
     assert.deepEqual(simulate(pair, 123, hard), simulate(pair, 123, hard));
+  }
+});
+
+test('every guided choice leads to victory through real, replayable Arena moves', () => {
+  const chapters = new Set();
+  const actions = new Set();
+  const explore = path => {
+    const { game, guide, record } = tutorial(cards, path);
+    chapters.add(guide.chapter);
+    if (game.phase !== 'over') {
+      assert.equal(game.actor, 0);
+      assert.ok(guide.moves.length, guide.title);
+      for (const [index, move] of guide.moves.entries()) {
+        actions.add(move.type);
+        explore([...path, index]);
+      }
+      return;
+    }
+    assert.equal(game.winner, 0);
+    assert.equal(game.players[1].life.length, 0);
+    const replay = create(record.pair, cards, record.seed);
+    for (const i of record.actions) apply(replay, cards, legal(replay, cards)[i]);
+    assert.deepEqual(replay, game);
+  };
+
+  explore([]);
+  assert.deepEqual([...chapters], [1, 2, 3, 4, 5, 6]);
+  for (const type of ['play', 'attach', 'leader', 'attack', 'block', 'counter', 'trigger']) {
+    assert.ok(actions.has(type), type);
   }
 });
