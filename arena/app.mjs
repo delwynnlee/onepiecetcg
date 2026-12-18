@@ -1,7 +1,8 @@
 import { decks, validateDeck } from './decks.mjs';
 import { create, legal, apply } from './engine.mjs';
 import { choose } from './ai.mjs';
-import { lobby, deckList, summary, historyList, table, cardPanel, icon, esc } from './views.mjs';
+import { tutorial } from './tutorial.mjs';
+import { lobby, deckList, summary, historyList, table, tutorialTable, cardPanel, icon, esc } from './views.mjs';
 
 const $ = selector => document.querySelector(selector);
 const root = $('#arena'), dialog = $('dialog');
@@ -10,6 +11,7 @@ const key = 'logpose.arena.v1';
 let cards, pair = [decks[0], decks[3]], hard = true, seat = 0, saved, history = [];
 let game, record, playback, timer, draft, editing, results;
 let moves = [];
+let lesson = null;
 UI.menu.mount($('#themeBtn'));
 document.addEventListener('error', e => {
   if (e.target.matches?.('.art img')) e.target.hidden = true;
@@ -41,7 +43,44 @@ function modal(title, html) {
 dialog.addEventListener('close', schedule);
 dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
+function showLesson(path) {
+  clearTimeout(timer);
+  playback = null;
+  lesson = tutorial(cards, path);
+  game = lesson.game;
+  record = lesson.record;
+  moves = lesson.guide.moves;
+  // The tutorial lives in this browser history entry, separate from saved matches.
+  window.history.replaceState({ tutorialPath: lesson.path }, '', location.href);
+  document.title = 'Play tutorial · Log Pose';
+  root.innerHTML = tutorialTable(lesson, cards);
+  const heading = root.querySelector('h1');
+  heading.focus({ preventScroll: true });
+  if (!path.length || game.phase === 'over') window.scrollTo(0, 0);
+  else heading.scrollIntoView({ block: 'nearest' });
+  const target = root.querySelector('.piece.enabled');
+  if (target) {
+    const row = target.parentElement;
+    row.scrollLeft = target.offsetLeft - (row.clientWidth - target.offsetWidth) / 2;
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+function leaveLesson() {
+  if (!lesson) return;
+  lesson = null;
+  document.title = 'Arena · Log Pose';
+  if (location.hash === '#tutorial') window.history.replaceState(null, '', location.pathname + location.search);
+}
+
+function route() {
+  if (dialog.open) dialog.close();
+  if (location.hash === '#tutorial') showLesson(window.history.state?.tutorialPath ?? []);
+  else showLobby(true);
+}
+
 function showLobby(reset = false) {
+  leaveLesson();
   clearTimeout(timer);
   game = playback = record = null;
   moves = [];
@@ -142,6 +181,7 @@ function watch(r) {
   const frames = [];
   try { restore(r, frames); }
   catch { modal('Replay unavailable', '<p>This recording is incompatible with this version of Arena.</p>'); return; }
+  leaveLesson();
   record = r;
   playback = { frames, index: 0, last: frames.length - 1, playing: true, speed: 1 };
   window.scrollTo(0,0);
@@ -155,7 +195,7 @@ function seek(i, play = false) {
 }
 function schedule() {
   clearTimeout(timer);
-  if (!game || dialog.open) return;
+  if (!game || lesson || dialog.open) return;
   if (playback) {
     if (playback.playing) timer = setTimeout(() => seek(playback.index+1, true), 1050 / playback.speed);
   } else if (game.actor === 1 && moves.length) {
@@ -253,12 +293,15 @@ document.addEventListener('click', e => {
       break;
     case 'card': {
       const [side, area, index] = ref.split(' ');
-      modal(...cardPanel(game, cards, game.actor === 0 ? moves : [], +side, area, +index));
+      modal(...cardPanel(game, cards, game.actor === 0 ? moves : [], +side, area, +index, lesson?.guide));
       break;
     }
+    case 'undo': showLesson(lesson.path.slice(0, -1)); break;
+    case 'restart': showLesson([]); break;
     case 'move':
       if (dialog.open) dialog.close();
-      advance(i);
+      if (lesson) showLesson([...lesson.path, i]);
+      else advance(i);
       break;
     case 'rematch': start(fresh(record.pair, record.hard)); break;
     case 'replay': watch(record); break;
@@ -287,7 +330,8 @@ async function init() {
       }
     }
   } catch { /* Invalid or unavailable local data should never prevent a new game. */ }
-  showLobby();
+  window.addEventListener('hashchange', route);
+  route();
 }
 init().catch(err => {
   console.error(err);

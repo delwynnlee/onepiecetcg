@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How to play the ONE PIECE CARD GAME · Log Pose</title>
-<meta name="description" content="Set up your first game, learn to use DON!!, and try a battle example and a short quiz. Based on Bandai's official English rules.">
+<meta name="description" content="Play a guided match in the Arena, learn to use DON!! and test your knowledge with a short quiz. Based on Bandai's official English rules.">
 <meta name="theme-color" content="#0f1520">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="img/logpose.svg">
@@ -127,7 +127,7 @@ tbody th { font-weight: 600; }
 #quiz .chip { text-align: left; }
 #feedback { margin-top: 16px; }
 #feedback:empty { margin: 0; }
-#advance { margin-top: 17px; }
+#quiz .cta:has(:not([hidden])) { margin-top: 17px; }
 .references { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 .references a { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 17px; font-weight: 600; text-decoration: none; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .references a::after { content: "→"; color: var(--accent); }
@@ -206,7 +206,8 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
       <h1>How to <em>play</em></h1>
       <p>Get your opponent down to zero Life, then deal one more damage to their Leader to win. You also win if their main deck runs out.</p>
       <div class="cta">
-        <a href="#cards" class="pill pill-solid">Start the guide <span aria-hidden="true">↓</span></a>
+        <a href="arena/#tutorial" class="pill pill-solid">Play tutorial <span aria-hidden="true">→</span></a>
+        <a href="#cards" class="pill">Read the guide <span aria-hidden="true">↓</span></a>
         <a href="https://www.youtube.com/watch?v=s8s7vSSb8Tk" class="video">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path fill="currentColor" d="M10 7.5v9l7-4.5z"/></svg>
           Official video
@@ -358,7 +359,10 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
           <h3 id="question" tabindex="-1"></h3>
           <div class="choices" id="answers" role="group" aria-labelledby="question"></div>
           <div id="feedback" role="status"></div>
-          <button id="advance" class="pill pill-solid" hidden>Next question →</button>
+          <div class="cta">
+            <a href="arena/#tutorial" class="pill pill-solid" id="playTutorial" hidden>Play tutorial →</a>
+            <button id="advance" class="pill pill-solid" hidden>Next question →</button>
+          </div>
         </div>
       </section>
       <section id="resources">
@@ -507,6 +511,7 @@ function ask() {
   $('#progress').textContent = 'Question ' + (index + 1) + ' of ' + quiz.length;
   $('#question').textContent = item.question;
   advance.hidden = true;
+  $('#playTutorial').hidden = true;
   const answers = $('#answers');
   answers.replaceChildren();
   item.options.forEach((text, i) => {
@@ -522,6 +527,8 @@ function ask() {
       const lead = right ? 'Correct. ' : 'The answer is “' + item.options[item.answer] + '”. ';
       $('#feedback').textContent = lead + item.why;
       if (last) $('#progress').textContent = 'Final score · ' + score + ' of ' + quiz.length;
+      $('#playTutorial').hidden = !last;
+      advance.classList.toggle('pill-solid', !last);
       advance.textContent = last ? 'Try again' : 'Next question →';
       advance.hidden = false;
     });
