@@ -1,9 +1,9 @@
 import { decks } from './decks.mjs';
 import { apply, create, legal, power } from './engine.mjs';
 
-// This deal puts the four lesson cards in hand and Jet Pistol on top of Life.
+// This deal puts Nami in hand, Jet Pistol in Life and Usopp on top for her reveal.
 // Use the stock lists even when the player has edited their lobby decks.
-const seed = 332756;
+const seed = 23175740;
 const pair = ['straw-hat-rush', 'onigashima'].map(id => decks.find(d => d.id === id));
 
 function opponent(g, options) {
@@ -27,7 +27,8 @@ function opponent(g, options) {
 
 function lesson(g, cards, options) {
   const [you, rival] = g.players;
-  const [leader, karoo] = you.units;
+  const [leader, karoo, nami, partner] = you.units;
+  const brook = partner?.id === 'ST21-012';
   const step = (chapter, title, text, allowed, hint) => ({
     chapter, title, text, hint, moves: options.filter(allowed),
   });
@@ -39,64 +40,82 @@ function lesson(g, cards, options) {
   switch (g.turn) {
     case 0:
       return step(1, 'Your first hand',
-        'You can redraw all five cards once. For this match, keep Karoo and the rest of your hand. Your goal is to hit Kaido at zero Life.',
+        'Hit Kaido at zero Life to win. Your hand is the five cards below. You can swap all five for a new hand once, called a mulligan. Keep these so you can play Karoo for 1 DON!!',
         m => m.type === 'keep');
     case 1:
       if (!karoo) return step(1, 'Play your first Character',
-        'DON!! pays for cards. You go first with 1 active DON!! to spend. Select Karoo in your hand and choose Play.',
+        'You start with 1 active DON!! because you go first. Find the 1 in Karoo’s top left corner. Select him in your hand and choose Play to put him on the field.',
         play('ST01-003'));
       return step(1, 'Pass the turn',
-        'Karoo is on the field. Paying his cost rested your DON!! until your next turn. Neither player can attack on their first turn.', end);
+        'Your DON!! is now rested (spent). It stays with you and becomes active again next turn. Neither player can attack on their first turn. End yours now.', end);
     case 3:
       if (you.units.length === 2) return step(2, 'Set up a Blocker',
-        'Your opponent played Sheepshead. You drew a card, refreshed your DON!! and gained two more. Play Chopper for 1 to block later.',
+        'You refreshed your spent DON!!, drew a card and gained 2 more DON!! Play Chopper for 1. As a Blocker, he can take an attack meant for someone else.',
         play('ST01-006'));
       if (!karoo.don) return step(2, 'Power up Karoo',
         'Karoo needs 5,000 power to hit Kaido. Select Karoo on the field and give him 1 active DON!! for +1,000 power this turn.',
         m => m.type === 'attach' && m.to === 1);
       if (!you.used) return step(2, 'Use your Leader’s effect',
-        'Karoo has 4,000 power. Select your Leader, Luffy, to give Karoo the rested DON!! you spent on Chopper. This saves 1 active DON!! for defense.',
+        'Once per turn, Luffy can reuse a spent DON!! Select your Leader and give Karoo the rested DON!! you spent on Chopper. Keep your active one for defense.',
         m => m.type === 'leader' && m.to === 1);
       if (!karoo.rested) return step(2, 'Attack with Karoo',
-        'It’s 5,000 against 5,000. The attacker wins a tie. Select Karoo and attack Kaido, the opposing Leader.', m => hit(m) && m.from === 1);
+        'Select Karoo and attack Kaido, the opposing Leader. It’s 5,000 against 5,000. The attacker wins ties. Attacking rests Karoo, so he can’t attack again right now.', m => hit(m) && m.from === 1);
       if (!leader.rested) return step(2, 'Attack with your Leader',
-        'Kaido took a Life card into hand. Karoo is now rested, but Luffy is still active. Select Luffy and attack Kaido again.', hit);
+        'Kaido took a Life card into hand. Karoo is rested. On a table you’d turn him sideways. Here his card dims. Luffy is still active, so select him and attack Kaido again.', hit);
       return step(2, 'Save a DON!!',
-        'Two hits brought Kaido down to 3 Life. End your turn with 1 DON!! still active so you can pay for a Counter Event.', end);
+        'Kaido has 3 Life left. End your turn with 1 DON!! active. You’ll use it to play a Counter Event, a one-time card that helps you defend.', end);
     case 4:
       if (g.phase === 'block') return step(3, 'Block the attack',
-        'Karoo is rested, so Sheepshead can target him. His DON!! bonus only lasts for your turn. Select Chopper to block.',
+        'Sheepshead can attack Karoo because he’s rested. His DON!! bonus ended with your turn. Select Chopper to block. He’ll rest and become the new target.',
         m => m.type === 'block');
       if (g.battle.to !== 0) return step(3, 'Let the block resolve',
-        'Chopper took Karoo’s place. At 1,000 against 5,000 he’ll be knocked out. Resolve the battle and save your Counter for Luffy.', pass);
+        'Chopper’s 1,000 loses to 5,000. Resolve the battle to let him get knocked out (K.O.). That sends him to the trash, your discard pile. Save your Counter for Luffy.', pass);
       if (!g.battle.counter) return step(3, 'Counter from hand',
-        'Karoo is safe. Kaido now attacks Luffy with 7,000 power. Select Guard Point in hand and spend your last active DON!! to add 3,000.',
+        'Kaido attacks Luffy for 7,000. A Counter adds power for this battle. Select Guard Point in hand and pay 1 DON!! for +3,000. A Character’s printed Counter would be free.',
         m => m.type === 'counter' && you.hand[m.hand] === 'ST01-014');
       return step(3, 'Win on defense',
         'Luffy’s 8,000 beats Kaido’s 7,000. Resolve the battle to protect your Life. This Counter bonus ends with the battle.', pass);
     case 5:
-      if (you.units.length === 2) return step(4, 'Bring in a Rush attacker',
-        'You kept all 5 Life. Play the 3-cost Zoro from your hand. Rush lets him attack on the turn he enters play.', play('OP01-025'));
-      if (!rival.life.length) return step(4, 'One hit away',
-        'Kaido has zero Life and all three of your attackers are rested. End your turn. You’ll need one more hit to win.', end);
-      return step(4, `Deal ${rival.life.length} more damage`,
-        'Get Kaido to zero Life this turn. Choose the order of your attacks. Each attacker needs at least 5,000 power.',
-        m => hit(m) || (karoo.don < 2 && m.to === 1 && (m.type === 'attach' || m.type === 'leader')),
-        karoo.don < 2 ? `Give Karoo ${2 - karoo.don} more DON!! to reach 5,000. Luffy and Zoro already have enough power.`
-          : 'Select each active attacker and attack Kaido. Rested cards have already attacked.');
+      if (!nami) return step(4, 'Set up an attack effect',
+        'Play Nami for 2 DON!! Look at her blue When Attacking label. She has to wait a turn to attack, but her effect can double her power when she does.', play('OP04-011'));
+      if (!partner) return step(4, 'Choose your plan',
+        'Spend your last 3 DON!! on Zoro or Brook. Zoro has Rush, so he can attack right away. Brook waits a turn, then his attack can give spent DON!! to a teammate.',
+        m => play('OP01-025')(m) || play('ST21-012')(m));
+      if (!leader.rested || (!brook && !partner.rested)) return step(4, brook ? 'Cover for your crew' : 'Try Rush',
+        brook ? 'Nami and Brook just joined. They’ll be ready to fight next turn. Attack Kaido with Luffy now.'
+          : 'Attack Kaido with Luffy and Zoro in either order. Rush lets Zoro fight before Nami can. Each hit takes one Life.',
+        hit, 'Select an active card with at least 5,000 power, then choose Attack.');
+      return step(4, 'Prepare for a hit',
+        'You spent all your DON!! End the turn. This time, you’ll see what happens when you take damage.', end);
     case 6:
       if (g.phase === 'counter') return step(5, 'Take a hit',
-        'Kaido attacks your Leader. Resolve without a Counter to take 1 damage and check your top Life card for a Trigger.', pass);
+        'Kaido attacks your Leader. Resolve without a Counter to take 1 damage. Look for a Trigger, a special effect you can use when taking a Life card.', pass);
       return step(5, 'Choose a Life Trigger',
         'Your Life dropped to 4. Use Jet Pistol’s Trigger to knock out Sheepshead for free, or take the card into hand for later.',
         m => m.type === 'take' || (m.type === 'trigger' && m.to === 1));
     case 7:
       if (g.phase === 'over') return step(6, 'You won the match!',
-        'You landed the final hit at zero Life. Try a full match against the AI with a fresh hand and choose your own strategy.', () => false);
-      const outcome = rival.units.length === 1 ? 'Jet Pistol cleared Sheepshead.' : 'Jet Pistol is in your hand.';
+        'You landed the final hit at zero Life. Try a full match against the AI. Look for the lightning bolt on cards with attack effects.', () => false);
+      if (!nami.rested) return step(6, 'Take a chance with Nami',
+        'Attack Kaido with Nami. She starts at 3,000 against 5,000, but When Attacking reveals your top card before the battle. A Character with 6,000 or more gives her +3,000.',
+        m => m.type === 'attack' && m.from === 2 && m.to === 0);
+      if (brook) {
+        if (you.units.length === 4) return step(6, 'Set up Brook’s combo',
+          'Nami hit for 6,000! Brook can give away 2 rested DON!! when he attacks. Play Sentomaru for 2 to put those DON!! to work twice.', play('ST21-007'));
+        if (!partner.don) return step(6, 'Boost Brook',
+          'Brook needs another 1,000 to match Kaido. Give Brook 1 active DON!! Leave the 2 rested ones for his effect.',
+          m => m.type === 'attach' && m.to === 3);
+        if (!partner.rested) return step(6, 'Start the combo',
+          'Attack Kaido with Brook. His effect lets you choose who gets the rested DON!! before Kaido can block or counter.',
+          m => hit(m) && m.from === 3);
+        if (g.phase === 'onAttack') return step(6, 'Pass the power to Karoo',
+          'Give both rested DON!! to Karoo. Brook will still attack for 5,000 and Karoo will be ready to attack for 5,000 next.',
+          m => m.type === 'effect' && m.to === 1 && m.count === 2);
+      }
       return step(6, 'Land the final hit',
-        `${outcome} Kaido has zero Life. Choose an active attacker strong enough to win the battle.`, hit,
-        'Luffy and Zoro each have 5,000 power. Either can win a tie against Kaido.');
+        (brook ? 'Brook took the last Life card and powered up Karoo.' : 'Nami’s 6,000 beat Kaido’s 5,000 and took his last Life card.') +
+        ' Zero Life isn’t defeat yet. Choose an attacker to land one more hit.', hit,
+        'Look for an active attacker with at least 5,000 power. Luffy wins a tie.');
   }
 }
 
@@ -106,19 +125,22 @@ export function tutorial(cards, choices = []) {
   const game = create(pair, cards, seed);
   const record = { pair, seed, actions: [] };
   const path = [];
+  let lastEffect = null;
   for (;;) {
     const options = legal(game, cards);
     let move;
     if (game.actor === 0 || game.phase === 'over') {
       const guide = lesson(game, cards, options);
       const index = choices[path.length];
-      if (!Number.isInteger(index) || !guide.moves[index]) return { game, record, path, guide };
+      if (!Number.isInteger(index) || !guide.moves[index]) return { game, record, path, guide, lastEffect };
       move = guide.moves[index];
       path.push(index);
     } else {
       move = opponent(game, options);
     }
     record.actions.push(options.indexOf(move));
+    const human = game.actor === 0;
     apply(game, cards, move);
+    if (human) lastEffect = game.attackEffect;
   }
 }
