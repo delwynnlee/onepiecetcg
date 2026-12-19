@@ -60,7 +60,7 @@ export function mountVoyage({ root, cards, modal, playBattle, watch, whatIf, pra
     save();
     if (game.phase==='over') {
       reportIndex=0;
-      endTimer=setTimeout(()=>{
+      endTimer=window.playtestTransition(()=>{
         if(location.hash==='#battle') go(end?'report':'course',true);
       },battleDelay(1900));
     }
@@ -250,5 +250,5 @@ export function mountVoyage({ root, cards, modal, playBattle, watch, whatIf, pra
     book.gear[slot]=e.target.value; gear(); save();
     if (slot==='title') show(logbook(book,cards));
   });
-  return {route};
+  return {route, snapshot: () => ({run: active(), exercise, scenario})};
 }

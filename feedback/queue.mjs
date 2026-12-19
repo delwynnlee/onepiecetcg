@@ -1,3 +1,6 @@
+import { publicGame, request } from './transport.mjs';
+export { publicGame, request };
+
 // Keep the image and scene together until the server acknowledges this exact ID.
 // IndexedDB transactions resolve only once the write is durable.
 const memory = new Map();
@@ -42,15 +45,4 @@ export async function deliver(report) {
 export async function retry() {
   const rows=await pending();
   for (const row of rows) await deliver(row);
-}
-
-// Private transport
-export const publicGame=false;
-export async function request(action,body={}) {
-  const res=await fetch('/__inbox/'+action,{
-    method:'POST', headers:{'Content-Type':'application/json','X-Log-Pose':'playtest'},
-    body:JSON.stringify(body),signal:AbortSignal.timeout(15000),redirect:'error'
-  });
-  if (!res.ok) throw Error('Could not reach inbox');
-  return res.json();
 }
