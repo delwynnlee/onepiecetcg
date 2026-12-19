@@ -21,11 +21,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the game
+        run: node --test tests/*.test.mjs
 
       - name: Assemble the site
         run: |
           mkdir _site
-          cp index.html tutorial.html theme.css ui.js _site/
+          cp index.html tutorial.html theme.css ui.js workshop.css workshop.mjs _site/
           cp -r arena data img _site/
 
       - uses: actions/upload-pages-artifact@v3

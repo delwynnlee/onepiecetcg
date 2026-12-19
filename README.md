@@ -1,10 +1,21 @@
-# Log Pose
+# Log Pose · The Grand Voyage
 
-A fast card browser for the ONE PIECE CARD GAME, built in the style of [Tutor](https://github.com/delwynnlee/tutor).
-It's a static site with no build step. The card browser, Arena and tutorial share a theme and a small UI kit.
+**[Play The Grand Voyage](https://delwynnlee.github.io/onepiecetcg/arena/#voyage)** · [Learn to play](https://delwynnlee.github.io/onepiecetcg/arena/#basics) · [Cards](https://delwynnlee.github.io/onepiecetcg/#cards) · [Workshop](https://delwynnlee.github.io/onepiecetcg/#workshop)
 
-## What it does
+Log Pose is a solo deckbuilding adventure and practice table for the ONE PIECE CARD GAME. It runs in your browser with no account or build step. The Arena and card browser grew out of [Tutor](https://github.com/delwynnlee/tutor).
 
+## Your first voyage
+
+1. Choose one of three Leaders. Draft ten packs of five cards each. Check the deck's cost curve, Counter options and attack effects as you go.
+2. Scout two routes before each crossing. Pick a rival and a port reward. At a port, trade cards, solve a tactics challenge for an upgrade, or keep your crew.
+3. Defeat a rival and a boss in each of three seas. The target for a full six-battle voyage is 45–60 minutes. Every battle uses the Arena rules. Equipment is cosmetic.
+4. A loss ends the voyage. Open the **Captain’s Log** to see discoveries, favorite attack pairs, Leader mastery and unlocks. Replay a battle and use **What if?** to try another decision without changing the result. Draft a new crew for the next voyage.
+
+The [daily voyage](arena/#daily) uses a shared UTC date seed. Daily, regular and practice saves are separate. Progress lives in browser storage on this device, including the last 50 voyage reports and 24 voyage battles. Clearing site data removes those saves.
+
+## Cards and practice
+
+- **[Workshop](https://delwynnlee.github.io/onepiecetcg/#workshop)** saves named practice decks, remembers preferred card prints, deals test hands and sends valid decks to Arena. Filter the catalog for playable or discovered cards. Use a playable card's trial to explore a staged position.
 - **[Arena](arena/)** adapts [Tutor’s Arena](https://github.com/delwynnlee/tutor/tree/main/arena) for One Piece. Play against the AI, watch two AI decks battle, or simulate 100 games and replay individual matches.
 - **[How to play](tutorial.html)** covers setup, turns, DON!! and battles with interactive examples and a quiz. It follows Bandai's [Play Guide](https://en.onepiece-cardgame.com/play-guide/) and [official rules](https://en.onepiece-cardgame.com/rules/).
 - **Search** by name, type or card number, with a Scryfall-style query language: `o:draw`, `t:"straw hat crew"`, `c<=rg`, `cost<=3`, `pow>=6k`, `is:blocker`, `r:sec`, `s:op05`, `-t:navy`, `(c:r or c:g)`. Open *Search syntax* on the home page for the full list.
@@ -16,16 +27,16 @@ It's a static site with no build step. The card browser, Arena and tutorial shar
 
 ## Arena
 
-**[Play the tutorial](arena/#tutorial)** to explore a Character and a Leader, try spending and attaching DON!!, then play a guided match. Choose Zoro’s Rush or Brook’s DON!! combo and see how Nami’s attack can double her power. Open **Game terms** during play for definitions. Undo backs up one decision, including the opponent’s reply. Reloading keeps your place. The tutorial leaves saved matches and match history intact.
+**[Try a one-turn challenge](arena/#tutorial)** or **[start with card anatomy](arena/#basics)**. Explore a Character and a Leader, try spending and attaching DON!!, then play a guided match. Open **Game terms** during play for definitions. Undo backs up one decision, including the opponent’s reply. The tutorial leaves saved matches and match history intact.
 
-Choose **Your deck** or **Opponent**, then pick a deck. Open **Deck list** to adjust the counts for that seat. Each of the six practice lists has a Leader and 50 cards from a supported pool of 18 cards per color. The lists mix sets and don't enforce Standard rotation or restrictions.
+Choose **Your deck** or **Opponent**, then pick a deck. Open **Deck list** to adjust the counts for that seat. The playable pool has 40 Leaders and 574 main-deck cards. Across the pool, 56 cards have When Attacking effects. Decks use 50 cards in their Leader's colors and a four-copy limit. The lists mix sets and don't enforce Standard rotation or restrictions.
 
 - **Play vs AI** randomly chooses a starting player. Keep your opening hand or take one mulligan. Select highlighted cards to see legal actions and targets. The DON!! display shows active and total DON!! on the field. A lightning bolt marks **When Attacking** effects. Choose targets before the defender can block or counter. See [How to play](tutorial.html) for the rules.
 - **Watch AI vs AI** lets you pause, step through decisions, scrub the timeline, change speed and inspect either hand. Normal and Hard use different heuristics. Hard plans for extra attacks and holds back resources for defense.
 - **Simulate 100 games** gives each deck 50 starts. Review the win split, download a CSV or watch any game. These results reflect the AI's decisions and the practice lists.
 - **Game log** exports text or JSON up to the current action. **Match history** keeps the last 50 completed games against the AI. The lobby also offers to resume one unfinished game. These features use browser storage.
 
-The engine implements effects for the included cards only. It automates some optional effects (such as Apoo resting an opposing DON!! and Zoro-Juurou gaining DON!!), applies Counters to the battle target and returns DON!! in rested, attached, then active order. It skips empty defense steps. Recordings depend on the deck snapshots, seed and legal move order. Bump the storage version in `arena/app.mjs` if changing that order.
+The engine implements effects for the playable pool only. It automates some optional draws and DON!! effects, applies Counters to the battle target and returns DON!! in rested, attached, then active order. It skips empty defense steps. New recordings store deck snapshots, the seed and action choices. Legacy recordings depend on legal move order. Keep the compatibility checks in `tests/replay.test.mjs` when changing the engine.
 
 ## Run it
 
@@ -49,7 +60,10 @@ node --test tests/*.test.mjs
 | Path | What it is |
 | --- | --- |
 | `index.html` | Card browser, styles and script |
-| `arena/` | Lobby, practice decks, rules engine, AI, match controls and replays |
+| `workshop.mjs`, `workshop.css` | Deck editing, print preferences and test hands |
+| `arena/voyage.mjs`, `arena/logbook.mjs` | Seeded draft and route logic, save slots, achievements and history |
+| `arena/expedition.mjs`, `arena/navigation.mjs`, `arena/trials.mjs` | Chart, voyage controls and playable challenges |
+| `arena/` | Lobby, practice decks, rules engine, AI, tabletop, sound and replays |
 | `tests/` | Deck, tutorial, battle and attack effect checks plus seeded simulations across all deck pairs |
 | `tutorial.html` | Beginner guide, battle example and quiz |
 | `theme.css` | Dark and light themes and the shared control styles |

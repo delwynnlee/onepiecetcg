@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arena · Log Pose</title>
-<meta name="description" content="Practice with six One Piece Card Game decks, watch AI battles, and compare matchups over 100 games.">
+<meta name="description" content="Draft a deck, chart a voyage across three seas, challenge rival captains or practice a match in Arena.">
 <meta name="theme-color" content="#0f1520">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="../img/logpose.svg">
@@ -16,17 +16,21 @@
 <link rel="stylesheet" href="arena.css">
 <link rel="stylesheet" href="basics.css">
 <link rel="stylesheet" href="combat.css">
+<link rel="stylesheet" href="battle.css">
+<link rel="stylesheet" href="expedition.css">
 <script src="../ui.js?v=1"></script>
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
 <header class="top">
-  <a class="brand" href="../">Log&nbsp;<b>Pose</b></a>
+  <a class="brand" href="#voyage">Log&nbsp;<b>Pose</b></a>
   <nav class="nav" aria-label="Sections">
-    <a href="../">Cards</a>
-    <a href="./" aria-current="page" data-act="lobby">Arena</a>
-    <a href="../tutorial.html">How to play</a>
+    <a href="#voyage">Voyage</a>
+    <a href="./" aria-current="page">Arena</a>
+    <a href="../#cards">Cards</a>
+    <a href="../tutorial.html">Learn</a>
+    <a href="#logbook">Captain’s Log</a>
   </nav>
   <button class="plain" data-act="journal" aria-label="Match history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg><span>Match history</span></button>
   <button class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>

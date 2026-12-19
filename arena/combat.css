@@ -44,3 +44,72 @@
   .combat-badge { animation: combat-hold 1450ms both; }
   @keyframes combat-hold { to { opacity: 1; } }
 }
+
+.combat-draw {
+  width: 44px; height: 62px; translate: -50% -50%; border-radius: 5px;
+  border: 2px solid #ffcf80; box-shadow: 0 3px 10px #0016;
+  background: url('battle-windrose.svg') center/100% auto no-repeat,var(--sleeve,#163f58);
+  animation: combat-deal .44s ease-out both;
+}
+.combat-landing, .combat-shield, .combat-shards, .combat-finale {
+  translate: -50% -50%; width: clamp(120px,18vw,230px); aspect-ratio: 1;
+}
+.combat-landing {
+  background: radial-gradient(closest-side, transparent 65%,#cdfbf46b 78%,#ffde88 83%, transparent 86%);
+  animation: combat-land .54s ease-out both;
+}
+.combat-shield {
+  background: url("battle-windrose.svg") center/contain no-repeat, radial-gradient(closest-side,#6fddec8c 9%,#4be4efd1 62%,transparent 73%);
+  animation: combat-shield .63s ease-out both;
+}
+.combat-shards {
+  background: repeating-conic-gradient(#fff5b1 0 5deg,transparent 6deg 15deg,#fc823f 17deg 22deg,transparent 24deg 44deg);
+  clip-path: polygon(0 19%,41% 37%,28% 0,57% 31%,76% 11%,66% 39%,100% 32%,77% 56%,99% 92%,60% 73%,42% 100%,36% 65%,0 87%,19% 58%);
+  animation: combat-shatter .65s ease-out both;
+}
+.combat-pulse {
+  height: 6px; transform-origin: left center; background: linear-gradient(90deg,transparent,#59dbe9,#fffde1);
+  border-radius: 99px; box-shadow: 0 1px 15px #77faff;
+  animation: combat-strike .39s ease-in both;
+}
+.combat-trigger {
+  translate: -80% 20%; padding: 6px 14px; border: 2px solid #ffeeac; border-radius: 7px; box-shadow: 0 3px 15px #de980a6b;
+  font: italic 800 18px var(--sans); color: #321914; background: linear-gradient(#ffefba,#f29415);
+  animation: combat-result 1.4s ease-out both;
+}
+.combat-finale {
+  width: min(90vw,620px); background: repeating-conic-gradient(#ffe7a3 0deg 1deg,transparent 1.5deg 7deg);
+  mask: radial-gradient(closest-side,transparent 48%,#000 62%,transparent 100%);
+  animation: combat-flourish 1.6s ease-out both;
+}
+@keyframes combat-flourish {
+  from { transform: scale(.4) rotate(-15deg); opacity: 0; }
+  40% { opacity: .9; }
+  to { transform: scale(1.2) rotate(20deg); opacity: 0; }
+}
+@keyframes combat-deal {
+  from { transform: scale(.6) rotate(-20deg); }
+  75% { opacity: 1; }
+  to { transform: translate(var(--dx),var(--dy)) rotate(7deg); opacity: 0; }
+}
+@keyframes combat-land {
+  from { transform: scale(.24,.12); }
+  to { transform: scale(1.15,.66); opacity: 0; }
+}
+@keyframes combat-shield {
+  from { transform: scale(.2) rotate(-40deg); }
+  to { transform: scale(1) rotate(18deg); opacity: 0; }
+}
+@keyframes combat-shatter {
+  from { transform: scale(.06) rotate(-30deg); }
+  to { transform: scale(1.5) rotate(12deg); opacity: 0; }
+}
+[data-pace=fast] .combat-layer > div { animation-duration: .19s; }
+[data-pace=fast] .combat-layer :is(.combat-badge,.combat-trigger) { animation-duration: .59s; }
+@keyframes combat-hold { to { opacity: 1; } }
+[data-pace=reduced] .combat-layer > div { display: none; }
+[data-pace=reduced] .combat-layer :is(.combat-badge,.combat-trigger) { display: block; animation: combat-hold 1.4s both; }
+@media (prefers-reduced-motion: reduce) {
+  .combat-layer > div { display: none; }
+  .combat-layer :is(.combat-badge,.combat-trigger) { display: block; animation: combat-hold 1.4s both; }
+}
