@@ -4,7 +4,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { list, readReport, resolveReport, store } from '../tools/playtest/inbox.mjs';
+import { build } from '../tools/playtest/build.mjs';
+import { list, readReport, resolveReport, store, sync } from '../tools/playtest/inbox.mjs';
 import { server } from '../tools/playtest/server.mjs';
 
 const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
@@ -73,7 +74,7 @@ test('Private endpoints require the exact origin and header. Inbox files are nev
     assert.equal((await send(app,path)).status,404);
 });
 
-test('Only the private server injects game hooks, the overlay and its keyboard shortcut',async t=>{
+test('Private server keeps the authenticated inbox alongside the shared overlay',async t=>{
   const app=server(await temporaryInbox(t),'test--3000--preview.chatgpt.site');
   for (const path of ['index.html','arena/index.html','tutorial.html','arena/app.mjs','arena/expedition.mjs']) {
     const original=await readFile(new URL('../'+path,import.meta.url),'utf8');
@@ -86,4 +87,46 @@ test('Only the private server injects game hooks, the overlay and its keyboard s
   }
   const workflow=await readFile(new URL('../.github/workflows/deploy.yml',import.meta.url),'utf8');
   assert.doesNotMatch(workflow,/cp .*?(?:tools|playtest|\s\.\s)/);
+});
+test('Pages includes the overlay on all entry points and contains only the submission transport',async t=>{
+  const site=await temporaryInbox(t);
+  await build(site);
+  const asset=name=>readFile(join(site,name),'utf8');
+  for(const path of ['index.html','tutorial.html','arena/index.html']) {
+    const html=await asset(path);
+    const link=html.match(/src="([^"]*feedback\/overlay.mjs)"/)[1];
+    assert.equal(new URL(link,'https://example.org/onepiecetcg/'+path).pathname,'/onepiecetcg/feedback/overlay.mjs');
+  }
+  assert.match(await asset('arena/app.mjs'),/window.playtestGame/);
+  assert.match(await asset('arena/expedition.mjs'),/window.playtestTransition/);
+  const queue=await asset('feedback/queue.mjs');
+  assert.match(queue,/publicGame=true/);
+  assert.match(queue,/chatgpt\.site\/submit/);
+  assert.match(queue,/credentials:'omit'/);
+  for (const file of ['queue.mjs','overlay.mjs','capture.mjs','style.css']) {
+    assert.doesNotMatch(await asset('feedback/'+file),/__inbox|__test|\/review|X-Log-Pose-Reader/i);
+  }
+  for (const file of ['feedback/inbox.mjs','feedback/server.mjs','.playtest-inbox','tools/playtest/private.mjs'])
+    await assert.rejects(asset(file),{code:'ENOENT'});
+});
+
+test('Public sync follows cursors and preserves previous local resolutions',async t=>{
+  const dir=await temporaryInbox(t);
+  const first=sample(),second=sample();
+  const received='2026-01-01T00:00:00.000Z';
+  let downloads=0;
+  const read=async({id,cursor})=>{
+    if(id) {
+      downloads++;
+      return id===first.id?first:second;
+    }
+    return {reports:[{id:cursor?second.id:first.id,received}],cursor:cursor?undefined:'next'};
+  };
+  await sync(dir,read);
+  await resolveReport(dir,first.id,'Fixed');
+  await sync(dir,read);
+  assert.equal(downloads,2);
+  assert.equal((await readReport(dir,first.id)).result,'Fixed');
+  assert.equal((await readReport(dir,second.id)).source,'public');
+  assert.equal((await readReport(dir,second.id)).received,received);
 });

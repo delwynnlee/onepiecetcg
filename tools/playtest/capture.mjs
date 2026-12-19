@@ -23,7 +23,7 @@ export function context() {
       scrollX,scrollY} };
 }
 
-export async function capture({viewport}) {
+export async function capture({viewport},publicGame=false) {
   const {width,height,scrollY:y,scrollX:x} = viewport;
   const hidden = window.playtestGame?.privateNames() || [];
   const query = document.querySelector('#q')?.value;
@@ -31,7 +31,7 @@ export async function capture({viewport}) {
   const rect = document.querySelector('dialog[open]')?.getBoundingClientRect();
   const sourceHeight = document.body.offsetHeight;
   const png = await domToPng(document.body, {
-    width, height, scale:Math.min(1,1600/Math.max(width,height),Math.sqrt(1320000/(width*height))),
+    width, height, scale:Math.min(1,1600/Math.max(width,height),Math.sqrt((publicGame?520000:1320000)/(width*height))),
     // The grain pattern embeds a filter inside a data SVG. Its local
     // fragment is not an external image for the renderer to fetch.
     fetchFn:async url => /(^|\/)%23n$/.test(url) ? 'data:,' : false,
@@ -66,7 +66,7 @@ export async function capture({viewport}) {
       }
     }
   });
-  if (!png.startsWith('data:image/png;base64,') || png.length < 1000 || png.length>8200000)
+  if (!png.startsWith('data:image/png;base64,') || png.length < 1000 || png.length>(publicGame?3000000:8200000))
     throw Error('No usable screenshot');
   return png;
 }

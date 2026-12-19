@@ -5,3 +5,4 @@ img/cards/
 # Private playtest dependencies and feedback
 tools/playtest/node_modules/
 .playtest-inbox/
+/_site/

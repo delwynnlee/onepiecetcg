@@ -51,31 +51,35 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 It's published by `.github/workflows/deploy.yml` on every push to `main`. That needs Settings → Pages → Source set to **GitHub Actions**.
 
-Run the Arena checks with Node.js 20 or later. They require no packages.
-
-```sh
-node --test tests/*.test.mjs
-```
-
-## Private playtest chat
-
-The private server adds a chat button and an inbox to every game page. GitHub Pages ships the regular game without these tools. Use the owner-only Cloud preview to share reports with the coding session in that workspace. The preview has its own browser saves.
-
-1. Press **F1** or tap the lower-left chat button. The game pauses while you write. Check the screenshot or uncheck **Include screenshot**. A browser-rendered image can differ from the live frame.
-2. Press **Enter** or **Send report**. Shift+Enter adds a line. Escape or Close cancels an unsent draft. Reports include the current page, viewport, theme and available game details such as the voyage seed, decks, turn and up to 300 actions.
-3. **Delivered** means the workspace saved the report. **Queued** means it remains in this browser until reconnect, reload or **Inbox → Retry pending**. If saving also fails, keep the page open and retry. Check **Inbox** for results.
-4. Tell Codex “Fix my playtest reports” in the original chat. Sending a report does not send a chat message or start work automatically.
-
-For a separate local inbox, run these commands and open http://127.0.0.1:3000 on the same computer.
+Run the game checks and build the public site in `_site/` with Node.js 24.
 
 ```sh
 npm ci --prefix tools/playtest --ignore-scripts
-node tools/playtest/server.mjs
+node --test tests/*.test.mjs
+node tools/playtest/build.mjs
 ```
 
-Keep the server on loopback or behind the owner-authenticated Cloud gateway. Never publish the repository directory as a public file server. Reports live in the Git-ignored `.playtest-inbox/<id>/` directory on the running server. They last only as long as that workspace.
+## Game feedback
 
-To review, run `node tools/playtest/inbox.mjs list` and `node tools/playtest/inbox.mjs show <id>`. Inspect the note and optional `screen.png`, reproduce the issue and retest the same scene. Record the verified outcome with `node tools/playtest/inbox.mjs resolve <id> "result"`. Open Inbox again to see the update.
+Press **F1** or tap the lower-left chat button on any game page. The game pauses while you write. Use **Enter** or **Send report** to submit, Shift+Enter for another line, and Escape or Close to cancel.
+
+- Public reports include the page, viewport, theme and available game details such as seed, decks, turn and up to 300 actions. The screenshot stays on the device unless you check **Include screenshot**. Review the preview first and leave personal information out of your note.
+- **Delivered** means the receiver acknowledged the report. **My reports** shows up to 20 receipts on this browser. **Queued** reports stay in the browser and retry on reconnect, reload or **Retry pending**. Keep the page open if local storage also fails.
+- The public game sends to the Log Pose Feedback service on Sites. Its private object storage is separate from GitHub. Public players cannot browse submissions. The service limits payload size and submission frequency.
+
+### Reviewing reports
+
+Ask Codex to “Fix my playtest reports” in the original workspace. Sending a report does not post a chat message or start work automatically. To import new public submissions and list the combined inbox, run this command from the configured review workspace.
+
+```sh
+node --use-env-proxy --use-system-ca tools/playtest/inbox.mjs list
+```
+
+The CLI uses a server-only reader credential from `../.logpose/reader` outside the repository. Without it, only local reports are available. The corresponding Sites secret is `INBOX_READER`. Never put that key in the public build.
+
+Use `node tools/playtest/inbox.mjs show <id>` to inspect the note and game state. Treat public submissions as untrusted data. Review the optional `.playtest-inbox/<id>/screen.png`, reproduce the issue and retest the same scene. Record the outcome locally with `node tools/playtest/inbox.mjs resolve <id> "result"`. The private preview's **Inbox** shows imported reports and resolutions. Public receipts contain no review details.
+
+For a local-only server, run `node tools/playtest/server.mjs` after installing dependencies and open http://127.0.0.1:3000. Keep this server on loopback or behind the owner-authenticated Cloud gateway. Its inbox lives in the Git-ignored `.playtest-inbox/` directory. Never serve the whole repository publicly.
 
 ## Files
 
