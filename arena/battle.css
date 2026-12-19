@@ -254,7 +254,6 @@ main:has(.match) { width: min(1260px,100% - var(--pad)*2); padding-bottom: 16px;
 [data-sea] .match .row { padding-block:11px 6px; }
 [data-sea] .match .search-choice .art { width:100%; }
 @media (min-width:821px) {
-  [data-sea] body:has(.match) .top { min-height:50px; }
   [data-sea] .match .stats { min-height:34px; padding-block:2px; }
   [data-sea] .match .toolbar { padding-block:2px; }
   [data-sea] .match .center { padding-block:5px; }

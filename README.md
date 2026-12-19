@@ -1,8 +1,10 @@
 # Log Pose · The Grand Voyage
 
-**[Play The Grand Voyage](https://delwynnlee.github.io/onepiecetcg/arena/#voyage)** · [Learn to play](https://delwynnlee.github.io/onepiecetcg/arena/#basics) · [Cards](https://delwynnlee.github.io/onepiecetcg/#cards) · [Workshop](https://delwynnlee.github.io/onepiecetcg/#workshop)
+**[Play The Grand Voyage](https://delwynnlee.github.io/onepiecetcg/arena/#voyage)** · [Learn to play](https://delwynnlee.github.io/onepiecetcg/tutorial.html) · [Cards](https://delwynnlee.github.io/onepiecetcg/#cards) · [Workshop](https://delwynnlee.github.io/onepiecetcg/#workshop)
 
 Log Pose is a solo deckbuilding adventure and practice table for the ONE PIECE CARD GAME. It runs in your browser with no account or build step. The Arena and card browser grew out of [Tutor](https://github.com/delwynnlee/tutor).
+
+Use the header to switch between Voyage, Arena, Cards, Learn and Captain’s Log. The appearance menu remembers Dark (default), Light or Match this device across sections.
 
 ## Your first voyage
 
@@ -17,7 +19,7 @@ The [daily voyage](arena/#daily) uses a shared UTC date seed. Daily, regular and
 
 - **[Workshop](https://delwynnlee.github.io/onepiecetcg/#workshop)** saves named practice decks, remembers preferred card prints, deals test hands and sends valid decks to Arena. Filter the catalog for playable or discovered cards. Use a playable card's trial to explore a staged position.
 - **[Arena](arena/)** adapts [Tutor’s Arena](https://github.com/delwynnlee/tutor/tree/main/arena) for One Piece. Play against the AI, watch two AI decks battle, or simulate 100 games and replay individual matches.
-- **[How to play](tutorial.html)** covers setup, turns, DON!! and battles with interactive examples and a quiz. It follows Bandai's [Play Guide](https://en.onepiece-cardgame.com/play-guide/) and [official rules](https://en.onepiece-cardgame.com/rules/).
+- **[Rulebook](tutorial.html#guide)** covers setup, turns, DON!! and battles with interactive examples and a quiz. It follows Bandai's [Play Guide](https://en.onepiece-cardgame.com/play-guide/) and [official rules](https://en.onepiece-cardgame.com/rules/).
 - **Search** by name, type or card number, with a Scryfall-style query language: `o:draw`, `t:"straw hat crew"`, `c<=rg`, `cost<=3`, `pow>=6k`, `is:blocker`, `r:sec`, `s:op05`, `-t:navy`, `(c:r or c:g)`. Open *Search syntax* on the home page for the full list.
 - **Filters** that build the query for you: color (any of, all of, or everything a leader of those colors can play), category, cost, power, counter, type, keywords, attribute, rarity, set, and Standard (block icon 2 and later).
 - **Images or a list**, sorted by set, name, cost, power, counter, rarity or color, with name and type suggestions as you type.
@@ -27,11 +29,11 @@ The [daily voyage](arena/#daily) uses a shared UTC date seed. Daily, regular and
 
 ## Arena
 
-**[Try a one-turn challenge](arena/#tutorial)** or **[start with card anatomy](arena/#basics)**. Explore a Character and a Leader, try spending and attaching DON!!, then play a guided match. Open **Game terms** during play for definitions. Undo backs up one decision, including the opponent’s reply. The tutorial leaves saved matches and match history intact.
+**[Play the coached match](tutorial.html#tutorial)**, **[try a one-turn challenge](tutorial.html#challenge)** or **[start with card anatomy](tutorial.html#basics)**. Explore a Character and a Leader, try spending and attaching DON!!, then play a guided match. Open **Game terms** during play for definitions. Undo backs up one decision, including the opponent’s reply. The tutorial leaves saved matches and match history intact.
 
 Choose **Your deck** or **Opponent**, then pick a deck. Open **Deck list** to adjust the counts for that seat. The playable pool has 40 Leaders and 574 main-deck cards. Across the pool, 56 cards have When Attacking effects. Decks use 50 cards in their Leader's colors and a four-copy limit. The lists mix sets and don't enforce Standard rotation or restrictions.
 
-- **Play vs AI** randomly chooses a starting player. Keep your opening hand or take one mulligan. Select highlighted cards to see legal actions and targets. The DON!! display shows active and total DON!! on the field. A lightning bolt marks **When Attacking** effects. Choose targets before the defender can block or counter. See [How to play](tutorial.html) for the rules.
+- **Play vs AI** randomly chooses a starting player. Keep your opening hand or take one mulligan. Select highlighted cards to see legal actions and targets. The DON!! display shows active and total DON!! on the field. A lightning bolt marks **When Attacking** effects. Choose targets before the defender can block or counter. See [Rulebook](tutorial.html#guide) for the rules.
 - **Watch AI vs AI** lets you pause, step through decisions, scrub the timeline, change speed and inspect either hand. Normal and Hard use different heuristics. Hard plans for extra attacks and holds back resources for defense.
 - **Simulate 100 games** gives each deck 50 starts. Review the win split, download a CSV or watch any game. These results reflect the AI's decisions and the practice lists.
 - **Game log** exports text or JSON up to the current action. **Match history** keeps the last 50 completed games against the AI. The lobby also offers to resume one unfinished game. These features use browser storage.
@@ -65,7 +67,7 @@ node --test tests/*.test.mjs
 | `arena/expedition.mjs`, `arena/navigation.mjs`, `arena/trials.mjs` | Chart, voyage controls and playable challenges |
 | `arena/` | Lobby, practice decks, rules engine, AI, tabletop, sound and replays |
 | `tests/` | Deck, tutorial, battle and attack effect checks plus seeded simulations across all deck pairs |
-| `tutorial.html` | Beginner guide, battle example and quiz |
+| `tutorial.html` | Learn page with interactive card anatomy, coached match, challenges, rulebook and quiz |
 | `theme.css` | Dark and light themes and the shared control styles |
 | `ui.js` | Theme menu, keyboard shortcuts sheet, swipe, and Back-closes-overlay (adapted from Tutor's) |
 | `data/cards.json` | Every card (3,004) with its prints (5,153), about 1 MB, 145 KB gzipped |

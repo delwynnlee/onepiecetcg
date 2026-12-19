@@ -15,7 +15,7 @@
   /* ---------- Theme ---------- */
   const KEY = 'logpose.theme';
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-  const read = () => { try { const v = localStorage.getItem(KEY); return v === 'dark' || v === 'light' ? v : 'auto'; } catch (e) { return 'auto'; } };
+  const read = () => { try { const v = localStorage.getItem(KEY); return ['dark', 'light', 'auto'].includes(v) ? v : 'dark'; } catch (e) { return 'dark'; } };
   const resolve = (p) => (p === 'auto' ? (mq && mq.matches ? 'light' : 'dark') : p);
   const subs = [];
   function paint() {
@@ -23,7 +23,7 @@
     const changed = root.dataset.theme !== t;
     root.dataset.theme = t;
     const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', t === 'light' ? '#ece2cc' : '#0f1520');
+    if (tc) tc.setAttribute('content', t === 'light' ? '#f8f1e1' : '#061722');
     const cs = document.querySelector('meta[name="color-scheme"]');
     if (cs) cs.setAttribute('content', t);
     if (changed) for (const f of subs) { try { f(t); } catch (e) { /* a listener's own problem */ } }
@@ -35,7 +35,7 @@
   const theme = {
     get: read,
     now: () => resolve(read()),
-    set(p) { try { if (p === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) { /* private browsing */ } paint(); syncBtn(); },
+    set(p) { try { localStorage.setItem(KEY, p); } catch (e) { /* private browsing */ } paint(); syncBtn(); },
     on(f) { subs.push(f); },
   };
 
@@ -320,5 +320,31 @@
     if (e.key === '?' && keysFn && !typing(e) && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(false); keys.open(); }
   }, true);
 
-  window.UI = { theme, menu, overlay, swipe, wheel, slide, drag, arrows, keys, typing, icon: ICON };
+  // All entry pages use the same destinations. Resolve from the site root,
+  // including when the site is published in a GitHub Pages subdirectory.
+  function section(active) {
+    for (const a of document.querySelectorAll('.site-header .nav a')) {
+      if (a.dataset.section === active) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  function header(page) {
+    const bar = document.querySelector('.site-header');
+    const arena = page === 'arena' ? '' : 'arena/';
+    const home = page === 'arena' ? '../' : './';
+    const links = [
+      ['voyage','Voyage',arena+'#voyage'],
+      ['arena','Arena',arena || './'],
+      ['cards','Cards',home+'#cards'],
+      ['learn','Learn',home+'tutorial.html'],
+      ['logbook','Captain’s Log',arena+'#logbook']
+    ];
+    bar.insertAdjacentHTML('afterbegin', `<a class="brand" href="${arena}#voyage">Log&nbsp;<b>Pose</b></a>
+      <nav class="nav" aria-label="Sections">${links.map(([id,name,url]) =>
+        `<a data-section="${id}" href="${url}" id="${id}Link">${name}</a>`).join('')}</nav>`);
+    bar.insertAdjacentHTML('beforeend','<button type="button" class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>');
+    section(page);
+    menu.mount(bar.querySelector('#themeBtn'));
+  }
+  window.UI = { header, section, theme, menu, overlay, swipe, wheel, slide, drag, arrows, keys, typing, icon: ICON };
 })();

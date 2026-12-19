@@ -21,7 +21,40 @@ let voyage, onBattleChange, alternate;
 let scheduleId = 0;
 let moves = [];
 let lesson = null;
-UI.menu.mount($('#themeBtn'));
+const rulebook = $('#rulebook');
+let lessonPath = [], cardStep = 0;
+
+// Keep each lesson in Learn, including when switching between the coached
+// match and the card walkthrough. The current history entry survives reloads.
+function selectLesson(tab) {
+  for (const link of document.querySelectorAll('.lesson-tabs a')) {
+    if (link.hash === tab) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+function learnRoute() {
+  const hash = location.hash || '#basics';
+  const chapter = document.getElementById(hash.slice(1));
+  const guide = hash === '#guide' || rulebook.contains(chapter);
+  rulebook.hidden = !guide;
+  root.hidden = guide;
+  delete root.dataset.view;
+  window.scrollTo(0,0);
+  if (guide) {
+    root.replaceChildren();
+    selectLesson('#guide');
+    document.title = 'Rulebook · Learn · Log Pose';
+    chapter?.scrollIntoView();
+    return;
+  }
+  const { step, answer, tutorialPath } = window.history.state || {};
+  if (Array.isArray(tutorialPath)) lessonPath = tutorialPath;
+  if (hash === '#challenge') {
+    selectLesson(hash);
+    voyage.route();
+  } else if (hash === '#tutorial') showLesson(lessonPath);
+  else learn(step ?? cardStep, answer);
+}
 installBattle(root, () => ({ game, cards, moves: game?.actor === 0 && !lesson ? moves : [] }), advance, modal);
 document.addEventListener('error', e => {
   if (e.target.matches?.('.art img')) e.target.hidden = true;
@@ -71,11 +104,13 @@ dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close();
 
 function learn(step = 0, answer) {
   exitMatch();
-  const path = window.history.state?.tutorialPath;
+  const path = rulebook ? lessonPath : window.history.state?.tutorialPath;
   if (!Number.isInteger(step) || step < 0 || step > lastStep) step = 0;
-  window.history.replaceState({ step, answer, tutorialPath: path }, '', location.href);
+  cardStep = step;
+  selectLesson('#basics');
+  window.history.replaceState({ step, answer, tutorialPath: path }, '', rulebook ? '#basics' : location.href);
   document.title = 'Play tutorial · Log Pose';
-  root.innerHTML = basics(cards, step, answer, !!path);
+  root.innerHTML = basics(cards, step, answer, !!path?.length);
   const focus = answer == null ? 'h1' : '.quick .pill:not([aria-pressed=true])';
   root.querySelector(focus).focus({ preventScroll: true });
   if (answer == null) root.querySelector('h1').scrollIntoView({ block: 'nearest' });
@@ -91,7 +126,9 @@ function showLesson(path, move) {
   record = lesson.record;
   moves = lesson.guide.moves;
   // The tutorial lives in this browser history entry, separate from saved matches.
-  window.history.replaceState({ tutorialPath: lesson.path }, '', location.href);
+  lessonPath = lesson.path;
+  selectLesson('#tutorial');
+  window.history.replaceState({ tutorialPath: lesson.path }, '', rulebook ? '#tutorial' : location.href);
   document.title = 'Play tutorial · Log Pose';
   root.innerHTML = tutorialTable(lesson, cards);
   const heading = root.querySelector('h1');
@@ -111,14 +148,21 @@ function arenaLocation() {
   lesson = null;
   delete root.dataset.view;
   document.title = 'Arena · Log Pose';
-  $('.top .nav [aria-current]')?.removeAttribute('aria-current');
-  $('.top .nav a[href="./"]').setAttribute('aria-current', 'page');
+  UI.section('arena');
   if (location.hash) window.history.replaceState(null, '', location.pathname + location.search);
 }
 
 function route() {
   if (dialog.open) dialog.close();
   exitMatch();
+  if (rulebook) return learnRoute();
+  // Preserve a lesson already in progress on an older Arena history entry.
+  const legacy = location.hash === '#tutorial' && (window.history.state?.step != null ||
+    Array.isArray(window.history.state?.tutorialPath));
+  if (!legacy && ['#basics','#tutorial','#challenge'].includes(location.hash)) {
+    location.replace('../tutorial.html'+location.hash);
+    return;
+  }
   if (voyage.route()) return;
   if (location.hash.startsWith('#deck=')) {
     try {
@@ -386,7 +430,7 @@ document.addEventListener('click', e => {
     case 'learn': learn(i); break;
     case 'answer': learn(window.history.state.step, i); break;
     case 'lesson': showLesson(window.history.state?.tutorialPath ?? []); break;
-    case 'lobby': showLobby(true); break;
+    case 'lobby': if (rulebook) location.assign('arena/'); else showLobby(true); break;
     case 'seat': seat = i; showLobby(); break;
     case 'level': hard = !!i; update(); break;
     case 'pick':
@@ -443,7 +487,7 @@ document.addEventListener('click', e => {
     }
     case 'trash':
       modal(`Player ${i+1} · Trash`, game.players[i].trash.slice().reverse().map(id =>
-        `<p><a href="../#card=${id}" target="_blank">${esc(cards[id].n)} · ${id}</a></p>`).join('') || '<p>Empty</p>');
+        `<p><a href="${rulebook ? './' : '../'}#card=${id}" target="_blank">${esc(cards[id].n)} · ${id}</a></p>`).join('') || '<p>Empty</p>');
       break;
     case 'card': {
       const [side, area, index] = ref.split(' ');
@@ -471,13 +515,13 @@ document.addEventListener('click', e => {
 });
 
 async function init() {
-  const response = await fetch('../data/cards.json');
+  const response = await fetch(new URL('../data/cards.json',import.meta.url));
   if (!response.ok) throw new Error(response.status);
   const data = await response.json();
   cards = Object.fromEntries(data.cards.map(c => [c.id,c]));
   decks.forEach(d => validateDeck(d, cards));
   try {
-    const state = JSON.parse(localStorage.getItem(key));
+    const state = !rulebook && JSON.parse(localStorage.getItem(key));
     if (state) {
       // Update unedited lobby defaults only. Recordings always use their exact old lists.
       pair = restorePair(state.pair).map((deck,i) => !state.deckVersion && !state.pair[i].custom
@@ -499,5 +543,6 @@ async function init() {
 }
 init().catch(err => {
   console.error(err);
-  root.innerHTML = '<p>Couldn’t load Arena. Check your connection and <a href="./">try again</a>.</p>';
+  if (rulebook) rulebook.hidden = false;
+  root.innerHTML = `<p>Couldn’t load the ${rulebook?'tutorial':'Arena'}. Check your connection and <a href="${rulebook?'tutorial.html':'./'}">try again</a>.</p>`;
 });
