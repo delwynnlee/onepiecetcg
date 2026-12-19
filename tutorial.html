@@ -4,30 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How to play the ONE PIECE CARD GAME · Log Pose</title>
-<meta name="description" content="Play a guided match in the Arena, learn to use DON!! and test your knowledge with a short quiz. Based on Bandai's official English rules.">
-<meta name="theme-color" content="#0f1520">
+<meta name="description" content="Explore card anatomy, practice DON!!, play a coached match and solve one-turn challenges. Based on Bandai's official English rules.">
+<meta name="theme-color" content="#061722">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="img/logpose.svg">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="theme.css?v=1">
-<script src="ui.js?v=1"></script>
+<link rel="stylesheet" href="theme.css?v=6">
+<script src="ui.js?v=6"></script>
+<link rel="stylesheet" href="arena/arena.css">
+<link rel="stylesheet" href="arena/basics.css">
+<link rel="stylesheet" href="arena/combat.css">
+<link rel="stylesheet" href="arena/battle.css">
+<link rel="stylesheet" href="arena/expedition.css">
+<script type="module" src="arena/app.mjs"></script>
 <style>
-:root {
-  --serif: "Fraunces", Georgia, serif;
-  --sans: "Barlow", "Segoe UI", system-ui, sans-serif;
-  --bar: calc(63px + env(safe-area-inset-top, 0px));
-  --pad: max(22px, env(safe-area-inset-left), env(safe-area-inset-right));
+.lesson-tabs {
+  display:flex; width:fit-content; max-width:calc(100% - 16px); margin:18px auto 8px;
+  padding:4px; gap:3px; border:1px solid var(--line-strong); background:var(--sunken); border-radius:14px;
 }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html { scroll-padding-top: calc(var(--bar) + 24px); background: var(--bg); }
-body {
-  margin: 0; color: var(--text); font: 400 18px/1.55 var(--sans);
-  background: radial-gradient(ellipse 720px 500px at 74% 160px, var(--glow), transparent), var(--bg);
+.lesson-tabs a {
+  text-align:center; display:grid; align-items:center; text-decoration:none; font-weight:600;
+  padding:10px 20px; line-height:1.15; border-radius:10px; color:var(--muted);
 }
+.lesson-tabs a:hover { background:var(--well); color:var(--text); }
+.lesson-tabs a[aria-current] { background:var(--solid-grad); color:var(--on-solid); }
+@media (max-width:610px) {
+  .lesson-tabs { margin-top:12px; }
+  .lesson-tabs a { font-size:clamp(12px,3.5vw,15px); padding:10px clamp(3px,1.6vw,11px); }
+}
+html:has(#rulebook:not([hidden])) { scroll-padding-top:20px; }
+@media (max-width:800px) { html:has(#rulebook:not([hidden])) { scroll-padding-top:56px; } }
+#rulebook {
+  --bar:0px;
+  font:400 18px/1.55 var(--sans);
 button, select { color: inherit; font: inherit; cursor: pointer; }
 a { color: inherit; text-underline-offset: .22em; text-decoration-color: var(--line-strong); }
 a:hover { text-decoration-color: currentColor; }
@@ -36,15 +48,10 @@ p { margin: 0 0 1em; }
 h1, h2, h3 { font-family: var(--serif); line-height: 1.1; margin: 0; }
 h2 { font-size: clamp(30px, 3.3vw, 40px); letter-spacing: -.025em; margin-bottom: 18px; }
 h3 { font-size: 23px; margin-bottom: 10px; }
-.top { height: var(--bar); position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 20px; padding: env(safe-area-inset-top) var(--pad) 0; }
-.top .back, .top .arena { display: flex; align-items: center; min-height: 40px; white-space: nowrap; color: var(--muted); text-decoration: none; font-size: 16px; font-weight: 600; }
-.top .back { margin-left: auto; }
-.top .arena { color: var(--accent); }
-.top .back:hover, .top .arena:hover { color: var(--text); }
-.icon-btn { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; padding: 0; }
 main, footer { width: min(1090px, 100% - 2 * var(--pad)); margin: auto; }
 .pill { display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; padding: 0 19px; min-height: 44px; border-radius: 99px; font-weight: 600; font-size: 16px; }
-.pill-solid { font-weight: 700; }
+.pill-solid { font-weight: 700; color:var(--on-solid); }
+.chip[aria-pressed=true] { color:var(--on-solid); }
 .label, .chapter::before { text-transform: uppercase; letter-spacing: .14em; color: var(--accent); font: 700 13px/1.4 var(--sans); }
 .hero { display: grid; grid-template-columns: 1.06fr 1fr; gap: 24px; align-items: center; padding: 48px 0; }
 .hero .label { display: flex; gap: 12px; align-items: center; }
@@ -65,7 +72,7 @@ h1 em { color: var(--brand); font-weight: 700; }
 .fan span:last-of-type { width: 38%; }
 .fan span::before { content: "✦"; position: absolute; inset: 5%; display: grid; place-items: center; border: 3px double var(--accent); color: var(--accent); font-size: 44px; border-radius: inherit; }
 .fan img, .sample img { position: relative; width: 100%; height: 100%; display: block; }
-.guide { border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: 22% minmax(0,1fr); gap: 6%; }
+.book-layout { border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: 22% minmax(0,1fr); gap: 6%; }
 nav { align-self: start; position: sticky; top: var(--bar); padding: 41px 0; }
 nav .label { color: var(--muted); margin: 0 0 16px 14px; display: block; }
 nav a { text-decoration: none; font-size: 17px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 14px; min-height: 45px; border-left: 2px solid var(--line); padding: 6px 12px; }
@@ -134,7 +141,7 @@ tbody th { font-weight: 600; }
 .references a:hover { color: var(--accent); }
 footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 calc(34px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
 @media (max-width: 950px) {
-  .guide { grid-template-columns: 190px minmax(0,1fr); gap: 3%; }
+  .book-layout { grid-template-columns: 190px minmax(0,1fr); gap: 3%; }
   nav a { padding-left: 8px; gap: 10px; font-size: 16px; }
   .hero p { font-size: 18px; }
   .chip { padding: 9px 12px; }
@@ -142,9 +149,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   .totals div { flex-direction: column; gap: 6px; text-align: center; font-size: 16px; }
 }
 @media (max-width: 800px) {
-  :root { --bar: calc(55px + env(safe-area-inset-top, 0px)); }
-  html { scroll-padding-top: calc(var(--bar) + 50px); }
-  .guide { display: block; }
+  .book-layout { display: block; }
   nav { display: flex; overflow-x: auto; padding: 0; margin: 0 calc(-1 * var(--pad)); background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: thin; z-index: 2; }
   nav .label, nav a span { display: none; }
   nav a { white-space: nowrap; padding: 8px 13px; border: 0; border-bottom: 2px solid transparent; }
@@ -153,9 +158,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   .mat { aspect-ratio: 2; }
 }
 @media (max-width: 690px) {
-  :root { --pad: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); }
-  body { font-size: 17px; }
-  .top { gap: 12px; }
+  font-size:17px;
   .hero { display: flex; flex-direction: column-reverse; gap: 18px; padding: 24px 0 28px; text-align: center; }
   .hero .label, .cta { justify-content: center; }
   .hero .label::before { display: none; }
@@ -177,7 +180,6 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   .math { gap: 12px; }
 }
 @media (max-width: 480px) {
-  .back span { display: none; }
   .example { grid-template-columns: 1fr; }
   .sample { width: 146px; margin: auto; }
   .cta { gap: 5px 14px; }
@@ -185,27 +187,26 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   .math label { display: flex; flex-direction: column; min-width: 0; }
   .math b { margin-top: auto; font-size: 29px; }
 }
-@media (max-width: 380px) {
-  .brand { font-size: 20px; gap: 5px; }
-  .top .back, .top .arena { font-size: 15px; }
 }
-@media (max-width: 550px) {
-  .top { gap: 9px; }
-  .top .back span { display: none; }
-  .top .back, .top .arena { font-size: 14px; }
-}
-@media (max-width: 375px) { .top { gap: 6px; } .top .brand { font-size: 16px; } }
 </style>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<header class="top">
-  <a href="./" class="brand">Log&nbsp;<b>Pose</b></a>
-  <a href="./#cards" class="back" aria-label="Browse cards"><span aria-hidden="true">← Browse&nbsp;</span>Cards</a>
-  <a href="arena/#voyage" class="arena">Voyage</a>
-  <a href="arena/" class="arena">Arena</a>
-  <button class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>
-</header>
+<header class="site-header" id="top"></header>
+<script>UI.header('learn')</script>
+<nav class="lesson-tabs" aria-label="Learn">
+  <a href="#basics">Card basics</a>
+  <a href="#tutorial">Play tutorial</a>
+  <a href="#challenge">Challenges</a>
+  <a href="#guide">Rulebook</a>
+</nav>
+<main id="arena"><p role="status">Loading the tutorial…</p></main>
+<dialog aria-labelledby="title"><div id="panel"></div></dialog>
+<div id="rulebook">
+<script>
+  // Avoid showing the rulebook while a playable lesson loads.
+  document.getElementById('rulebook').hidden = ['', '#basics', '#tutorial', '#challenge'].includes(location.hash);
+</script>
 <main>
   <div class="hero">
     <div>
@@ -213,8 +214,8 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
       <h1>How to <em>play</em></h1>
       <p>Get your opponent down to zero Life, then deal one more damage to their Leader to win. You also win if their main deck runs out.</p>
       <div class="cta">
-        <a href="arena/#tutorial" class="pill pill-solid">Play tutorial <span aria-hidden="true">→</span></a>
-        <a href="arena/#basics" class="pill">Explore a card <span aria-hidden="true">→</span></a>
+        <a href="#tutorial" class="pill pill-solid">Play tutorial <span aria-hidden="true">→</span></a>
+        <a href="#basics" class="pill">Explore a card <span aria-hidden="true">→</span></a>
         <a href="#cards" class="pill">Read the guide <span aria-hidden="true">↓</span></a>
         <a href="https://www.youtube.com/watch?v=s8s7vSSb8Tk" class="video">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path fill="currentColor" d="M10 7.5v9l7-4.5z"/></svg>
@@ -236,7 +237,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
       <span><img src="https://static.dotgg.gg/onepiece/card/ST01-001.webp" alt="" referrerpolicy="no-referrer"></span>
     </div>
   </div>
-  <div class="guide">
+  <div class="book-layout">
     <nav aria-label="Guide chapters">
       <span class="label">In this guide</span>
       <a href="#cards"><span>01</span>Your deck</a>
@@ -368,7 +369,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
           <div class="choices" id="answers" role="group" aria-labelledby="question"></div>
           <div id="feedback" role="status"></div>
           <div class="cta">
-            <a href="arena/#tutorial" class="pill pill-solid" id="playTutorial" hidden>Play tutorial →</a>
+            <a href="#tutorial" class="pill pill-solid" id="playTutorial" hidden>Play tutorial →</a>
             <button id="advance" class="pill pill-solid" hidden>Next question →</button>
           </div>
         </div>
@@ -391,17 +392,18 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   </div>
 </main>
 <footer>Log Pose is an unofficial fan guide. Card images via <a href="https://onepiece.gg/">DotGG</a>. ONE PIECE ©Eiichiro Oda/Shueisha, Toei Animation. ONE PIECE CARD GAME ©Bandai.</footer>
+</div>
 <script>
 'use strict';
 const $ = (selector) => document.querySelector(selector);
-UI.menu.mount($('#themeBtn'));
 
 // Follow the chapter being read, keeping the current link visible on small screens.
-const nav = $('nav');
+const nav = $('#rulebook nav');
 const links = [...nav.querySelectorAll('a')];
 const chapters = links.map(link => $(link.hash));
 let current = -1;
 function markChapter() {
+  if ($('#rulebook').hidden) return;
   let next = 0;
   const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
   chapters.forEach((section, i) => {
@@ -417,6 +419,7 @@ function markChapter() {
 }
 window.addEventListener('scroll', markChapter, { passive: true });
 window.addEventListener('resize', markChapter);
+window.addEventListener('hashchange', () => requestAnimationFrame(markChapter));
 markChapter();
 
 function choose(group, show) {

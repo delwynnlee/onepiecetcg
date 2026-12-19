@@ -145,7 +145,7 @@ export function trialView(cards, state, {index, id, path, port, hint}) {
     </section>`;
   }
   return `<div class="trial-wrap">
-    <div class="line trial-head"><a href="${port ? '#course' : id ? '../#card='+id : '#voyage'}">← ${id ? 'Back to card' : 'Chart'}</a>
+    <div class="line trial-head"><a href="${port ? '#course' : id ? '../#card='+id : 'arena/#voyage'}">← ${id ? 'Back to card' : 'Chart'}</a>
       ${!port && !id ? puzzles.map((p,i)=>`<button data-exp="switch-trial" class="icon-btn" data-i="${i}" aria-pressed="${i===index}" title="${p.title}">${i+1}</button>`).join('') : ''}
       <button class="plain" data-act="glossary">Game terms</button></div>
     <div class="lesson trial">
@@ -172,7 +172,7 @@ export function trialView(cards, state, {index, id, path, port, hint}) {
         ${done && !id ? `<p>${success ? puzzle.lesson : 'Use Undo to try a different move. You can open the hint at any time.'}</p>` : ''}
         <div class="test-actions">${moves.map((m,i)=>`<button class="pill" data-exp="trial-move" data-i="${i}">${esc(moveLabel(g,cards,m))}</button>`).join('')}
           ${!id && success ? port ? '<button class="pill pill-solid" data-exp="reward">Claim training reward</button>' :
-            `<a class="pill pill-solid" href="#voyage">Go to Voyage</a><button class="pill" data-exp="switch-trial" data-i="${(index+1)%3}">Next challenge →</button>` : ''}
+            `<a class="pill pill-solid" href="arena/#voyage">Go to Voyage</a><button class="pill" data-exp="switch-trial" data-i="${(index+1)%3}">Next challenge →</button>` : ''}
         </div>
       </section>
     </div></div>`;

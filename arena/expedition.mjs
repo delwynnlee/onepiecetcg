@@ -97,23 +97,13 @@ export function mountVoyage({ root, cards, modal, playBattle, watch, whatIf, pra
     delete root.dataset.view;
     scenario=location.hash.slice(1);
     delete html.dataset.sea;
-    if (scenario==='basics') {
-      window.history.replaceState({step:0},'','#tutorial');
-      scenario='tutorial';
-    }
-    // A fresh visit opens a real puzzle. Returning students resume their
-    // card walkthrough or coached match at the last saved instruction.
-    if (scenario==='tutorial' && window.history.state?.step==null &&
-        !Array.isArray(window.history.state?.tutorialPath)) scenario='challenge';
     if (active() && ['course','battle','training'].includes(scenario))
       html.dataset.sea=String(Math.floor(active().wins/2));
     const id = scenario.startsWith('try=') ? scenario.slice(4) : '';
     const isTrial = scenario==='challenge' || scenario==='training' || !!id;
     const isVoyage = ['voyage','daily','logbook','course','report','battle'].includes(scenario) || isTrial;
-    const nav = document.querySelector('.top .nav');
-    nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
-    const tab = scenario==='logbook' ? '#logbook' : isVoyage ? '#voyage' : scenario==='tutorial' ? '../tutorial.html' : './';
-    nav.querySelector(`[href="${tab}"]`)?.setAttribute('aria-current','page');
+    UI.section(scenario==='challenge' || scenario==='tutorial' ? 'learn' :
+      scenario==='logbook' || scenario==='report' ? 'logbook' : id ? 'cards' : isVoyage ? 'voyage' : 'arena');
     if (!isVoyage) {
       soundtrack('off');
       return false;

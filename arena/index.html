@@ -5,36 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arena · Log Pose</title>
 <meta name="description" content="Draft a deck, chart a voyage across three seas, challenge rival captains or practice a match in Arena.">
-<meta name="theme-color" content="#0f1520">
+<meta name="theme-color" content="#061722">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="../img/logpose.svg">
 <link rel="apple-touch-icon" href="../img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="../theme.css?v=1">
+<link rel="stylesheet" href="../theme.css?v=6">
 <link rel="stylesheet" href="arena.css">
 <link rel="stylesheet" href="basics.css">
 <link rel="stylesheet" href="combat.css">
 <link rel="stylesheet" href="battle.css">
 <link rel="stylesheet" href="expedition.css">
-<script src="../ui.js?v=1"></script>
+<script src="../ui.js?v=6"></script>
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<header class="top">
-  <a class="brand" href="#voyage">Log&nbsp;<b>Pose</b></a>
-  <nav class="nav" aria-label="Sections">
-    <a href="#voyage">Voyage</a>
-    <a href="./" aria-current="page">Arena</a>
-    <a href="../#cards">Cards</a>
-    <a href="../tutorial.html">Learn</a>
-    <a href="#logbook">Captain’s Log</a>
-  </nav>
-  <button class="plain" data-act="journal" aria-label="Match history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg><span>Match history</span></button>
-  <button class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>
-</header>
+<header class="site-header" id="top"><button class="plain" data-act="journal" aria-label="Match history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg><span>Match history</span></button></header>
+<script>UI.header('arena')</script>
 <main id="arena"><p role="status">Loading the Arena…</p><noscript>Enable JavaScript to play.</noscript></main>
 <dialog aria-labelledby="title"><div id="panel"></div></dialog>
 </body>

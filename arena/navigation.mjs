@@ -80,8 +80,8 @@ export function home(book, run, cards, daily) {
       </div>
       <div class="chart-strip">
         <a href="${daily?'#voyage':'#daily'}">${mark(daily?'compass':'day')}<span><strong>${daily?'Free voyage':'Daily voyage'}</strong><small>${daily?'Random seed':code+' UTC'}</small></span></a>
-        <a href="#challenge">${mark('fight')}<span><strong>Win in one turn</strong><small>Three tactical challenges</small></span></a>
-        <a href="#basics">${mark('book')}<span><strong>Learn to play</strong><small>Card guide & coached match</small></span></a>
+        <a href="../tutorial.html#challenge">${mark('fight')}<span><strong>Win in one turn</strong><small>Three tactical challenges</small></span></a>
+        <a href="../tutorial.html">${mark('book')}<span><strong>Learn to play</strong><small>Card guide & coached match</small></span></a>
         <a href="../#workshop">${mark('crown')}<span><strong>Deck workshop</strong><small>Build & test in Arena</small></span></a>
       </div>
     </section>`;

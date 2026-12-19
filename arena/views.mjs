@@ -24,7 +24,7 @@ const colors = { R: 'Red', G: 'Green', U: 'Blue', P: 'Purple', B: 'Black', Y: 'Y
 const tint = c => `style="--tint:var(--${(colors[c.col] || 'Multi').toLowerCase()})"`;
 const pip = c => [...c.col].map(col => `<i class="dot" ${tint({col})}></i>${colors[col]}`).join(' / ');
 const tag = (d, c) => `<span class="meta">${pip(c)} · ${esc(d.style || 'Custom')}${d.custom ? ' · Edited' : ''}</span>`;
-const inspect = id => `../#card=${encodeURIComponent(id)}`;
+const inspect = id => new URL(`../#card=${encodeURIComponent(id)}`,import.meta.url).href;
 export function art(c, preferred) {
   const print = preferred && c.p.some(p => p[0] === preferred) ? preferred : c.p[0][0];
   return `<span class="art" ${tint(c)}><span>${esc(c.id)}</span><img alt="" draggable="false" src="https://static.dotgg.gg/onepiece/card/${encodeURIComponent(print)}.webp" referrerpolicy="no-referrer"></span>`;
@@ -35,7 +35,7 @@ const segment = (key, labels, value) => `<div class="seg" role="group" aria-labe
 export function lobby(cards, pair, seat, hard, saved) {
   return `
     <section class="intro line">
-      <div><h1>Arena</h1><p>Learn to read a card, use DON!! and battle in the <a href="#tutorial">playable tutorial</a>.</p></div>
+      <div><h1>Arena</h1><p>New to the game? <a href="../tutorial.html">Learn to play</a> with an interactive card guide and coached match.</p></div>
       <div class="line level"><strong>AI difficulty</strong>${segment('level', ['Normal', 'Hard'], +hard)}</div>
     </section>
     ${saved ? `<div class="line save"><span>Game in progress · ${saved.pair.map(d => esc(d.name)).join(' vs ')}</span><button class="pill" data-act="resume">Resume game</button></div>` : ''}

@@ -22,10 +22,8 @@ h1 { font-size: clamp(42px, 5vw, 62px); font-weight: 900; }
 h3 { font-size: 20px; margin: 6px 0; }
 p { margin: 6px 0; color: var(--muted); }
 svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.line, .top, .plain, .pill, .icon-btn, .seg, .meta { display: flex; align-items: center; gap: 12px; }
+.line, .plain, .pill, .icon-btn, .seg, .meta { display: flex; align-items: center; gap: 12px; }
 .line { justify-content: space-between; }
-.top { padding: env(safe-area-inset-top) var(--pad) 0; min-height: calc(64px + env(safe-area-inset-top)); gap: 20px; }
-.top .plain { margin-left: auto; }
 .plain, .pill, .icon-btn { display: inline-flex; justify-content: center; gap: 8px; min-height: 42px; }
 .plain { color: var(--muted); white-space: nowrap; }
 .plain:hover { color: var(--text); }
@@ -162,8 +160,6 @@ li { margin-bottom: 7px; }
 }
 @media(max-width: 800px) {
   :root { --pad: 14px; }
-  .top { gap: 10px; }
-  .top .plain span { display: none; }
   .seats { gap: 12px; }
   .versus { width: 42px; height: 42px; font-size: 16px; }
   .choose { gap: 6%; padding: 18px 5%; }
@@ -179,10 +175,6 @@ li { margin-bottom: 7px; }
   .tile strong { font-size: 20px; }
 }
 @media(max-width: 640px) {
-  .top { gap: 6px; min-height: 56px; }
-  .brand { gap: 4px; font-size: 20px; }
-  .brand::before { width: 24px; height: 24px; }
-  .top .plain { padding: 5px; }
   .intro { padding: 16px 0; gap: 10px; }
   .intro p { font-size: 16px; }
   .level { width: 100%; }
@@ -232,18 +224,11 @@ li { margin-bottom: 7px; }
   .finish .pill { margin: 3px; }
 }
 @media(max-width: 410px) {
-  .brand::before { display: none; }
-  .top .nav { gap: 0; }
-  .top .nav a { font-size: 14px; }
-  .top .plain { padding: 2px; }
   .library .line { gap: 8px; }
   h2 { font-size: 21px; }
   .toolbar svg { display: none; }
 }
 @media(max-width: 355px) {
-  .top .brand { font-size: 17px; }
-  .top .nav a { font-size: 13px; padding-inline: 3px; }
-  .top { gap: 3px; }
   .choose { padding-inline: 12px; gap: 12px; }
   .seat strong { font-size: 20px; }
 }
