@@ -57,3 +57,6 @@ pre { white-space:pre-wrap; font:12px/1.4 monospace; }
   footer { margin-top:10px; }
   #bubble { width:42px; height:42px; }
 }
+
+.receipt { padding:12px 0; border-bottom:1px solid var(--border); }
+.receipt b { display:block; margin-top:5px; }

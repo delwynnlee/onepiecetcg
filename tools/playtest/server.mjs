@@ -1,3 +1,4 @@
+import { instrument } from './build.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, join } from 'node:path';
@@ -14,22 +15,13 @@ const special = new Map([
   ['/__test/renderer.mjs','node_modules/modern-screenshot/dist/index.mjs']
 ]);
 
-// The public Pages artifact has no overlay, hotkey, hooks or API client.
 // Serve only game assets and the private client's explicit entry points.
 async function asset(path) {
   if (path === '/' || path === '/arena/') path += 'index.html';
   const extra = special.get(path);
   if (!extra && !/^\/(?:index\.html|tutorial\.html|ui\.js|theme\.css|workshop\.(?:css|mjs)|data\/cards\.json|(?:arena|img)\/[\w-]+\.(?:html|css|mjs|png|svg|webp))$/.test(path)) return;
   let data = await readFile(extra ? join(here,extra) : join(root,path));
-  if (path.endsWith('.html')) {
-    data = data.toString().replace('</head>', '<script type="module" src="/__test/overlay.mjs"></script></head>');
-  } else if (path === '/arena/app.mjs') {
-    data = data.toString() + '\n' + await readFile(join(here,'game-hook.js'),'utf8');
-  } else if (path === '/arena/expedition.mjs') {
-    // Delay the automatic return to the chart if a result is being reported.
-    data = data.toString().replace('endTimer=setTimeout(', 'endTimer=window.playtestTransition(')
-      .replace('return {route};','return {route, snapshot: () => ({run: active(), exercise, scenario})};');
-  }
+  data=await instrument(path,data,'/__test/');
   return { data, type:types[extname(path)] };
 }
 

@@ -1,4 +1,4 @@
-// Appended only by the private server, in the Arena module's scope.
+// Appended by the game build and private server, in the Arena module's scope.
 let held = false, afterReport;
 window.playtestTransition = (fn, ms) => setTimeout(() => {
   if (held) afterReport = fn;

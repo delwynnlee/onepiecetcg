@@ -4,7 +4,7 @@ const memory = new Map();
 let db;
 function open() {
   return db ||= new Promise((resolve,reject)=>{
-    const req = indexedDB.open('logpose-private-feedback',1);
+    const req = indexedDB.open(publicGame?'logpose-public-feedback':'logpose-private-feedback',1);
     req.onupgradeneeded = () => req.result.createObjectStore('pending',{keyPath:'id'});
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -25,15 +25,6 @@ export async function pending() {
   try { for (const row of await transaction('getAll')) rows.set(row.id,row); } catch {}
   return [...rows.values()];
 }
-export async function request(action,body={}) {
-  const res=await fetch('/__inbox/'+action,{
-    method:'POST', headers:{'Content-Type':'application/json','X-Log-Pose':'playtest'},
-    body:JSON.stringify(body),signal:AbortSignal.timeout(15000),redirect:'error'
-  });
-  if (!res.ok) throw Error('Could not reach inbox');
-  return res.json();
-}
-
 export async function deliver(report) {
   memory.set(report.id,report);
   let stored=false;
@@ -51,4 +42,15 @@ export async function deliver(report) {
 export async function retry() {
   const rows=await pending();
   for (const row of rows) await deliver(row);
+}
+
+// Private transport
+export const publicGame=false;
+export async function request(action,body={}) {
+  const res=await fetch('/__inbox/'+action,{
+    method:'POST', headers:{'Content-Type':'application/json','X-Log-Pose':'playtest'},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(15000),redirect:'error'
+  });
+  if (!res.ok) throw Error('Could not reach inbox');
+  return res.json();
 }

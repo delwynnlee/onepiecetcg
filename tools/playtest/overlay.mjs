@@ -1,7 +1,7 @@
 import { context, capture } from './capture.mjs';
-import { pending, request, deliver, retry } from './queue.mjs';
+import { publicGame, pending, request, deliver, retry } from './queue.mjs';
 
-const stylesheet = '<link rel="stylesheet" href="/__test/style.css">';
+const stylesheet = '<link rel="stylesheet" href="'+new URL('./style.css',import.meta.url).href+'">';
 function mount(markup) {
   const host=document.createElement('div');
   host.dataset.playtest='';
@@ -37,12 +37,20 @@ const ui=mount(`<dialog aria-labelledby="pt-title">
     <label for="note">What should change?</label>
     <textarea id="note" rows="4" maxlength="3000" placeholder="Describe the problem or idea…"></textarea>
     <p id="hint">Sends this note and game details to your private inbox. Review the image before sending.</p>
-    <footer><button id="cancel">Cancel</button><button id="send" class="primary" disabled>Send report →</button></footer>
+    <footer><button id="cancel">Cancel</button><button id="send" class="primary" disabled>Send report</button></footer>
   </section>
   <p id="status" role="status" hidden></p>
   <section id="reports" hidden></section>
 </dialog>`);
 const $=selector=>ui.querySelector(selector);
+if (publicGame) {
+  $('header small').textContent='LOG POSE  /  FEEDBACK';
+  $('#pt-title').textContent='Game feedback';
+  bubble.title='Game feedback (F1)';
+  bubble.setAttribute('aria-label',bubble.title);
+  $('#history').textContent='My reports';
+  $('#hint').textContent='Your note, game details and any included image go privately to the game team. Leave out personal information.';
+}
 const panel=$('dialog'), note=$('#note'), reports=$('#reports'), send=$('#send');
 let current, previous, busy=false, ready=false, tab='write', loading=0;
 
@@ -83,7 +91,7 @@ function open() {
   const draft=current={id:crypto.randomUUID(),scene};
   // Start the capture before showing any chat UI. The shadow hosts are
   // also filtered from the asynchronous renderer, including the thumbnail.
-  const shot=capture(scene);
+  const shot=capture(scene,publicGame);
   ready=false;
   const {width,height}=scene.viewport;
   $('#page').textContent=scene.page;
@@ -95,7 +103,7 @@ function open() {
   $('#zoom img').removeAttribute('src');
   $('#zoom span').hidden=false;
   $('#zoom span').textContent='Capturing…';
-  $('#include').checked=true;
+  $('#include').checked=!publicGame;
   note.value='';
   update();
   size();
@@ -103,7 +111,7 @@ function open() {
   show('write');
   shot.then(png=>{
     if (current!==draft) return;
-    if (tab==='write' && !busy) status();
+    if (tab==='write' && !busy && $('#status').textContent.startsWith('Still capturing')) status();
     draft.png=png;
     $('#zoom img').src=png;
     $('#zoom img').hidden=false;
@@ -137,10 +145,18 @@ async function badge() {
   trigger.querySelector('i').hidden=!(await pending()).length;
 }
 function showRow(row,queued) {
+  if (publicGame && !queued) {
+    const receipt=text('div','');
+    receipt.className='receipt';
+    receipt.append(text('small','Delivered · '+row.id.slice(0,8)),text('b',row.page),
+      text('p',new Date(row.received).toLocaleString()));
+    reports.append(receipt);
+    return;
+  }
   const item=document.createElement('details');
   const head=document.createElement('summary');
   const state=row.result?'Resolved':queued?'Pending':'Delivered';
-  head.append(text('small',state+' · '+row.id.slice(0,8)),text('b',row.page || row.scene?.page),text('span',row.note));
+  head.append(text('small',(row.source==='public'?'Public game · ':'')+state+' · '+row.id.slice(0,8)),text('b',row.page || row.scene?.page),text('span',row.note));
   item.append(head);
   if (row.result) item.append(text('p',row.result));
   item.addEventListener('toggle',async()=>{
@@ -167,6 +183,7 @@ async function inbox(message='') {
   try { rows=await request('list'); } catch {}
   if (token!==loading) return;
   reports.replaceChildren();
+  if (publicGame) reports.append(text('p','Only reports from this browser appear here. Up to 20 delivery receipts are saved.'));
   if (queue.length) {
     const again=text('button','Retry pending ('+queue.length+')');
     again.onclick=async()=>{
@@ -206,6 +223,7 @@ async function submit() {
   update();
   const id=report.id.slice(0,8);
   const message=outcome==='Queued'?'Queued on this device · '+id+'. Will retry on reconnect or when you reopen the game.':
+    publicGame?'Delivered · '+id+' · Thanks for helping improve Log Pose.':
     'Delivered · '+id+' · Ask Codex to review your inbox in the original chat.';
   inbox(message);
   status(message);

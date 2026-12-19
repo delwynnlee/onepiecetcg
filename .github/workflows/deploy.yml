@@ -24,14 +24,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci --prefix tools/playtest --ignore-scripts --no-audit --no-fund
       - name: Test the game
         run: node --test tests/*.test.mjs
 
       - name: Assemble the site
-        run: |
-          mkdir _site
-          cp index.html tutorial.html theme.css ui.js workshop.css workshop.mjs _site/
-          cp -r arena data img _site/
+        run: node tools/playtest/build.mjs
 
       - uses: actions/upload-pages-artifact@v3
         with:
