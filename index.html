@@ -212,12 +212,14 @@ svg.i .dot { fill: currentColor; stroke: none; }
 .picker input.has-value { background-image: none; }
 .picker .pk-clear { position: absolute; right: 4px; top: 4px; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .picker .pk-clear:hover { color: var(--text); background: var(--hover); }
+.pklist, .ac { overscroll-behavior-y: contain; touch-action: pan-y pinch-zoom; }
 .pklist {
   position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 6;
-  margin: 0; padding: 5px; list-style: none; max-height: 320px; overflow: auto;
+  margin: 0; padding: 5px; list-style: none; max-height: min(320px, var(--picker-room, 320px)); overflow: auto;
   background: var(--overlay); border: 1px solid var(--line-strong); border-radius: 12px;
   box-shadow: var(--sh-3);
 }
+.pklist.above { top: auto; bottom: calc(100% + 6px); }
 .pklist li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.25; }
 .pklist li b { font-weight: 700; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .pklist li span:last-child { color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
@@ -1460,6 +1462,18 @@ function closeSheet(viaHistory) {
 }
 
 /* ---------- Pickers: a text box with a list, for sets and types ---------- */
+// Touch scrolling starts on an option too. Let the browser distinguish a
+// swipe from a click, and keep mouse clicks from blurring the search input.
+function bindOptions(list, choose) {
+  list.addEventListener('mousedown', (e) => {
+    if (e.button === 0) e.preventDefault();
+  });
+  list.addEventListener('click', (e) => {
+    const option = e.target.closest('li[role="option"]');
+    if (option) choose(+option.dataset.i);
+  });
+}
+
 function makePicker(name, { items, label, apply, value }) {
   const root = () => $(`[data-picker="${name}"]`, E.rail);
   let sel = -1, shown = [];
@@ -1472,6 +1486,21 @@ function makePicker(name, { items, label, apply, value }) {
     inp.value = v ? label(v) : '';
     inp.classList.toggle('has-value', !!v);
     $('.pk-clear', root()).hidden = !v;
+  }
+  function position() {
+    const ul = list();
+    if (ul.hidden) return;
+    const field = input().getBoundingClientRect();
+    const rail = E.rail.getBoundingClientRect();
+    const header = $('.sheet-head', E.rail).getBoundingClientRect();
+    const view = window.visualViewport;
+    const top = view?.offsetTop ?? 0;
+    const bottom = top + (view?.height ?? innerHeight);
+    const above = field.top - Math.max(top, rail.top, header.bottom) - 12;
+    const below = Math.min(bottom, rail.bottom) - field.bottom - 12;
+    const flip = below < Math.min(320, ul.scrollHeight + 2) && above > below;
+    ul.classList.toggle('above', flip);
+    ul.style.setProperty('--picker-room', Math.max(88, flip ? above : below) + 'px');
   }
   function show(text) {
     const t = norm(text);
@@ -1487,6 +1516,8 @@ function makePicker(name, { items, label, apply, value }) {
       }).join('')
       : '<li class="empty-row" role="presentation">No matches</li>';
     ul.hidden = false;
+    position();
+    ul.scrollTop = 0;
     input().setAttribute('aria-expanded', 'true');
     input().setAttribute('aria-activedescendant', sel >= 0 ? `pk-${name}-${sel}` : '');
   }
@@ -1516,17 +1547,19 @@ function makePicker(name, { items, label, apply, value }) {
     const inp = input();
     inp.addEventListener('focus', () => { inp.select(); show(''); });
     inp.addEventListener('input', () => show(inp.value));
-    inp.addEventListener('blur', () => setTimeout(() => { hide(); render(); }, 120));
+    inp.addEventListener('blur', () => setTimeout(() => {
+      if (document.activeElement !== inp) { hide(); render(); }
+    }, 120));
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { e.preventDefault(); if (list().hidden) show(inp.value); else move(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
       else if (e.key === 'Enter') { e.preventDefault(); if (sel >= 0 && shown[sel]) choose(shown[sel].v); }
       else if (e.key === 'Escape') { e.stopPropagation(); hide(); inp.blur(); }
     });
-    list().addEventListener('pointerdown', (e) => {
-      const li = e.target.closest('li[role="option"]');
-      if (li) { e.preventDefault(); choose(shown[+li.dataset.i].v); }
-    });
+    bindOptions(list(), (i) => choose(shown[i].v));
+    // A phone keyboard can shrink or shift the visible area after focus.
+    window.visualViewport?.addEventListener('resize', position);
+    window.visualViewport?.addEventListener('scroll', position);
     $('.pk-clear', r).addEventListener('click', () => choose(''));
   }
   return { render, bind, hide };
@@ -1617,10 +1650,7 @@ function bindSearch() {
     else if (e.key === 'Enter' && acSel >= 0 && !E.ac.hidden) { e.preventDefault(); pickAC(acItems[acSel]); }
   });
   E.q.addEventListener('blur', () => setTimeout(hideAC, 150));
-  E.ac.addEventListener('pointerdown', (e) => {
-    const li = e.target.closest('li[data-i]');
-    if (li) { e.preventDefault(); pickAC(acItems[+li.dataset.i]); }
-  });
+  bindOptions(E.ac, (i) => pickAC(acItems[i]));
   E.form.addEventListener('submit', (e) => {
     e.preventDefault();
     hideAC();
