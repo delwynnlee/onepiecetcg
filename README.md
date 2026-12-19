@@ -45,7 +45,7 @@ The engine implements effects for the playable pool only. It automates some opti
 Browsers won't let a page opened as a file read its data, so serve the folder:
 
 ```sh
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 # then open http://localhost:8000
 ```
 
@@ -56,6 +56,26 @@ Run the Arena checks with Node.js 20 or later. They require no packages.
 ```sh
 node --test tests/*.test.mjs
 ```
+
+## Private playtest chat
+
+The private server adds a chat button and an inbox to every game page. GitHub Pages ships the regular game without these tools. Use the owner-only Cloud preview to share reports with the coding session in that workspace. The preview has its own browser saves.
+
+1. Press **F1** or tap the lower-left chat button. The game pauses while you write. Check the screenshot or uncheck **Include screenshot**. A browser-rendered image can differ from the live frame.
+2. Press **Enter** or **Send report**. Shift+Enter adds a line. Escape or Close cancels an unsent draft. Reports include the current page, viewport, theme and available game details such as the voyage seed, decks, turn and up to 300 actions.
+3. **Delivered** means the workspace saved the report. **Queued** means it remains in this browser until reconnect, reload or **Inbox → Retry pending**. If saving also fails, keep the page open and retry. Check **Inbox** for results.
+4. Tell Codex “Fix my playtest reports” in the original chat. Sending a report does not send a chat message or start work automatically.
+
+For a separate local inbox, run these commands and open http://127.0.0.1:3000 on the same computer.
+
+```sh
+npm ci --prefix tools/playtest --ignore-scripts
+node tools/playtest/server.mjs
+```
+
+Keep the server on loopback or behind the owner-authenticated Cloud gateway. Never publish the repository directory as a public file server. Reports live in the Git-ignored `.playtest-inbox/<id>/` directory on the running server. They last only as long as that workspace.
+
+To review, run `node tools/playtest/inbox.mjs list` and `node tools/playtest/inbox.mjs show <id>`. Inspect the note and optional `screen.png`, reproduce the issue and retest the same scene. Record the verified outcome with `node tools/playtest/inbox.mjs resolve <id> "result"`. Open Inbox again to see the update.
 
 ## Files
 
