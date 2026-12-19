@@ -140,17 +140,42 @@ export function mountVoyage({ root, cards, modal, playBattle, watch, whatIf, pra
     }
     return true;
   }
-  function info(id) {
+  // Keep the inspection order frozen while the crew dialog is replaced.
+  let gallery;
+  function inspect(button) {
+    const group = button.closest('.crew-list, .destinations, .landings') || button;
+    const buttons = group===button ? [button] : [...group.querySelectorAll('[data-exp="info"]')];
+    gallery = { ids: buttons.map(b=>b.dataset.id), index: buttons.indexOf(button),
+      crew: dialog.contains(button), scroll: dialog.scrollTop };
+    info();
+  }
+  function info(step=0) {
+    const { ids, crew } = gallery;
+    gallery.index = (gallery.index + step + ids.length) % ids.length;
+    const id = ids[gallery.index];
     const c=cards[id];
     if (!c) return;
-    modal(c.n, `<div class="detail">${art(c)}<div>
+    modal(c.n, `${ids.length>1 ? `<div class="line browse-cards">
+      <button class="pill" data-exp="prev">← Previous</button>
+      <span aria-live="polite">${gallery.index+1} / ${ids.length}</span>
+      <button class="pill" data-exp="next">Next →</button>
+    </div>` : ''}
+      <div class="detail">${art(c)}<div>
       <div class="kicker">${c.id}</div>
       <h3>${c.k==='L'?c.life+' Life':'Cost '+c.cost}${c.pow!=null?' · '+c.pow+' power':''}</h3>
       <p>${c.ctr?'+'+c.ctr+' Counter':''}</p>
       <p>${esc(c.fx || 'No printed effect.')}</p><p>${esc(c.tr || '')}</p>
-      <a href="../#card=${id}" target="_blank" rel="noopener">Open in catalog ↗</a></div></div>
-      ${dialog.querySelector('.crew-list') ? '<button class="pill" data-exp="manifest">← Back to crew</button>' : ''}`);
+      <a href="../#card=${id}" target="_blank" rel="noopener">Open in catalog →</a></div></div>
+      ${crew ? '<button class="pill" data-exp="manifest">← Back to crew</button>' : ''}`);
+    if (step) dialog.querySelector(step<0?'[data-exp="prev"]':'[data-exp="next"]').focus({preventScroll:true});
   }
+  dialog.addEventListener('keydown',event=>{
+    if (!dialog.querySelector('.browse-cards') || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key==='ArrowLeft' || event.key==='ArrowRight') {
+      event.preventDefault();
+      info(event.key==='ArrowLeft'?-1:1);
+    }
+  });
   function archive(i, fork) {
     const record=book.battles[i];
     if (!record) return;
@@ -161,9 +186,18 @@ export function mountVoyage({ root, cards, modal, playBattle, watch, whatIf, pra
     else watch(record);
   }
   function handle(b) {
-    const {exp:act,id}=b.dataset, i=Number(b.dataset.i);
-    if (act==='info') return info(id);
-    if (act==='manifest') return modal('Your crew',manifest(active(),cards));
+    const {exp:act}=b.dataset, i=Number(b.dataset.i);
+    if (act==='info') return inspect(b);
+    if (act==='prev' || act==='next') return info(act==='prev'?-1:1);
+    if (act==='manifest') {
+      const restore = dialog.contains(b) && gallery?.crew;
+      modal('Your crew',manifest(active(),cards));
+      if (restore) {
+        dialog.scrollTop = gallery.scroll;
+        dialog.querySelectorAll('[data-exp="info"]')[gallery.index]?.focus({preventScroll:true});
+      }
+      return;
+    }
     if (act==='sound') return modal('Sound & motion',audioSettings());
     if (act==='island') {
       const preview=scout(scenario==='course'?active():book[slot()],cards,i);

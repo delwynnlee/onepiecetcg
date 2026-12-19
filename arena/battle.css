@@ -243,3 +243,27 @@ main:has(.match) { width: min(1260px,100% - var(--pad)*2); padding-bottom: 16px;
 .match .search-choice > div button { width: min(24vw,145px); background: var(--well); border-radius: 12px; padding: 7px; font-size: 14px; border: 1px solid var(--gilt); }
 .match .search-choice button:enabled:hover { background: var(--btn-hover); }
 .match .search-choice .art { width: min(100%,70px); margin: 0 auto 5px; }
+
+/* Leave enough room for a rested card's long edge. Hand cards stay upright. */
+[data-sea] .match {
+  --piece:clamp(102px,min(12vw,calc(30svh - 127px)),176px);
+}
+[data-sea] .match .hand .piece { width:calc(var(--piece) * .97); }
+[data-sea] .match .hand .piece .art { width:94%; }
+[data-sea] .match .piece .art { margin-bottom:4px; }
+[data-sea] .match .row { padding-block:11px 6px; }
+[data-sea] .match .search-choice .art { width:100%; }
+@media (min-width:821px) {
+  [data-sea] body:has(.match) .top { min-height:50px; }
+  [data-sea] .match .stats { min-height:34px; padding-block:2px; }
+  [data-sea] .match .toolbar { padding-block:2px; }
+  [data-sea] .match .center { padding-block:5px; }
+}
+@media (max-width:820px) {
+  [data-sea] .match { --piece:clamp(87px,min(27vw,calc(30svh - 123px)),122px); }
+  [data-sea] .match .hand .piece { width:clamp(58px,calc(20vw - 12px),110px); }
+}
+.card-lens {
+  position:fixed; z-index:12; top:50%; transform:translateY(-50%); width:min(31vw,52vh,410px);
+  border-radius:6%; box-shadow:0 0 0 2px #ffdf95,0 12px 50px 16px #000b; pointer-events:none;
+}
