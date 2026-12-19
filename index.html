@@ -114,13 +114,13 @@ svg.i .dot { fill: currentColor; stroke: none; }
 .seg button { font: 500 14.5px/1 var(--sans); padding: 7px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; }
 .seg.is-off { opacity: .45; pointer-events: none; }
 
-.select select, .picker input {
+.select select, .picker input, .pk-browse {
   -webkit-appearance: none; appearance: none; width: 100%; height: 42px;
   border-radius: 11px; border: 1px solid var(--line); background-color: var(--sunken); box-shadow: var(--sh-in);
   color: var(--text); font: 500 16px var(--sans); padding: 0 36px 0 12px;
 }
 .select select:focus-visible, .picker input:focus { outline: none; border-color: var(--accent); box-shadow: var(--sh-in), 0 0 0 3px var(--accent-soft); }
-.select select {
+.select select, .pk-browse {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b2c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 11px center; background-size: 16px;
 }
@@ -203,6 +203,31 @@ svg.i .dot { fill: currentColor; stroke: none; }
 .sheet-head { display: none; }
 
 .picker { position: relative; }
+.pk-browse { display: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-browse.has-value { background-image: none; padding-right: 44px; }
+.pk-browser {
+  --feedback-position: absolute;
+  --feedback-inset: 9px 66px auto auto;
+  position: fixed; inset: var(--picker-top, 0px) 0 auto; margin: 8px auto 0;
+  width: min(480px, calc(100% - 16px)); max-width: none; max-height: none;
+  height: min(720px, calc(var(--picker-height, 100dvh) - 16px));
+  padding: 0; border: 1px solid var(--line-strong); border-radius: 18px;
+  overflow: hidden; background: var(--overlay); color: var(--text); box-shadow: var(--sh-3);
+}
+.pk-browser::backdrop { background: var(--scrim); }
+.pk-browser[open] { display: flex; flex-direction: column; }
+.pk-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 8px 18px; }
+.pk-head h2 { margin: 0 56px 0 0; font: 800 clamp(19px, 6vw, 23px)/1.1 var(--serif); }
+.pk-browser input { flex: none; margin: 0 14px 10px; width: calc(100% - 28px); }
+.pk-browser .pklist {
+  position: static; flex: 1; min-height: 0; max-height: none;
+  padding: 4px 8px calc(10px + var(--safe-b)); border: 0; border-top: 1px solid var(--line);
+  border-radius: 0; box-shadow: none; overflow-anchor: none;
+}
+/* Leave room to scroll the final row clear of iOS keyboard controls. */
+.pk-browser input:focus + .pklist { padding-bottom: max(56px, var(--safe-b)); }
+.pk-browser .pklist li[role=option] { min-height: 46px; align-items: center; font-size: 16px; }
+.pk-browser .pklist li[aria-selected=true] { color: var(--accent); background: var(--accent-soft); }
 .picker input {
   padding-right: 40px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23848fa3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M15.5 15.5L19 19'/%3E%3C/svg%3E");
@@ -565,6 +590,8 @@ button.kw:hover { filter: brightness(1.12); }
     transform: translateY(102%); visibility: hidden;
     transition: transform .34s var(--ease), visibility 0s linear .34s;
   }
+  .picker > input { display: none; }
+  .pk-browse { display: block; }
   .rail.open { transform: none; visibility: visible; transition: transform .34s var(--ease), visibility 0s; }
   .sheet-head {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -1331,6 +1358,12 @@ const chip = (kind, value, label, extra = '') => `<button type="button" class="c
 const pipButtons = () => COLORS.map((c) => `<button type="button" class="pip" data-color="${c}" aria-pressed="false" aria-label="${COLOR_NAMES[c]}" title="${COLOR_NAMES[c]}" style="--pip: var(--${COLOR_VAR[c]})"><i></i></button>`).join('');
 const pickerHTML = (name, label, placeholder) => `
   <div class="picker" data-picker="${name}">
+    <button id="browse-${name}" type="button" class="pk-browse" aria-haspopup="dialog" aria-controls="browser-${name}">${placeholder}</button>
+    <dialog class="pk-browser" id="browser-${name}" aria-labelledby="title-${name}">
+      <div class="pk-head"><h2 id="title-${name}">Choose a ${label.toLowerCase()}</h2>
+        <button type="button" class="icon-btn" aria-label="Close ${label.toLowerCase()} list" autofocus>${icon('x')}</button>
+      </div>
+    </dialog>
     <input id="f-${name}" type="text" placeholder="${placeholder}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pk-${name}" aria-label="${label}">
     <button type="button" class="pk-clear" aria-label="Clear ${label.toLowerCase()}" hidden>${icon('x')}</button>
     <ul class="pklist" id="pk-${name}" role="listbox" aria-label="${label}" hidden></ul>
@@ -1476,20 +1509,30 @@ function bindOptions(list, choose) {
 
 function makePicker(name, { items, label, apply, value }) {
   const root = () => $(`[data-picker="${name}"]`, E.rail);
-  let sel = -1, shown = [];
+  let sel = -1, shown = [], browser;
+  const browse = () => $('.pk-browse', root());
   const input = () => $('input', root());
   const list = () => $('.pklist', root());
   function render() {
     const inp = input();
-    if (!inp || document.activeElement === inp) return;
+    if (!inp || browser?.open || document.activeElement === inp) return;
     const v = value();
     inp.value = v ? label(v) : '';
     inp.classList.toggle('has-value', !!v);
+    browse().textContent = inp.value || inp.placeholder;
+    browse().classList.toggle('has-value', !!v);
     $('.pk-clear', root()).hidden = !v;
   }
   function position() {
     const ul = list();
     if (ul.hidden) return;
+    if (browser?.open) {
+      // iOS moves the visual viewport when it reveals the keyboard.
+      const view = window.visualViewport;
+      browser.style.setProperty('--picker-top', (view?.offsetTop ?? 0) + 'px');
+      browser.style.setProperty('--picker-height', (view?.height ?? innerHeight) + 'px');
+      return;
+    }
     const field = input().getBoundingClientRect();
     const rail = E.rail.getBoundingClientRect();
     const header = $('.sheet-head', E.rail).getBoundingClientRect();
@@ -1505,7 +1548,8 @@ function makePicker(name, { items, label, apply, value }) {
   function show(text) {
     const t = norm(text);
     shown = items(t);
-    sel = shown.length ? 0 : -1;
+    sel = browser?.open && !t ? shown.findIndex(it => it.v === value()) : -1;
+    if (sel < 0 && shown.length && (!browser?.open || t)) sel = 0;
     const ul = list();
     let group = '';
     ul.innerHTML = shown.length
@@ -1518,6 +1562,7 @@ function makePicker(name, { items, label, apply, value }) {
     ul.hidden = false;
     position();
     ul.scrollTop = 0;
+    if (browser?.open && sel >= 0 && !t) $('li[aria-selected=true]', ul).scrollIntoView({block:'center'});
     input().setAttribute('aria-expanded', 'true');
     input().setAttribute('aria-activedescendant', sel >= 0 ? `pk-${name}-${sel}` : '');
   }
@@ -1536,25 +1581,61 @@ function makePicker(name, { items, label, apply, value }) {
     if (li) li.scrollIntoView({ block: 'nearest' });
     input().setAttribute('aria-activedescendant', `pk-${name}-${sel}`);
   }
+  function closeBrowser(viaHistory = false) {
+    if (!browser?.open) return;
+    const inp = input();
+    hide();
+    browser.close();
+    root().append(inp, list());
+    inp.placeholder = inp.dataset.placeholder;
+    render();
+    if (!viaHistory) UI.overlay.closed('picker');
+  }
+  function openBrowser() {
+    const inp = input();
+    inp.dataset.placeholder = inp.placeholder;
+    inp.placeholder = name === 'set' ? 'Search by set code or name' : 'Search types';
+    inp.value = '';
+    inp.classList.remove('has-value');
+    // Share the same search and option handlers as the desktop dropdown.
+    // The dialog focuses Close so browsing never summons a software keyboard.
+    browser.append(inp, list());
+    browser.showModal();
+    show('');
+    UI.overlay.open('picker', () => closeBrowser(true));
+  }
   function choose(v) {
     apply(v);
-    hide();
-    input().blur();
+    if (browser?.open) closeBrowser();
+    else { hide(); input().blur(); }
     stateChanged();
   }
   function bind() {
     const r = root();
     const inp = input();
-    inp.addEventListener('focus', () => { inp.select(); show(''); });
+    browser = $('.pk-browser', r);
+    const layout = () => {
+      if (!narrow.matches) closeBrowser();
+      r.previousElementSibling.querySelector('label').htmlFor = narrow.matches ? browse().id : inp.id;
+    };
+    layout();
+    narrow.addEventListener('change', layout);
+    browse().addEventListener('click', openBrowser);
+    $('button', browser).addEventListener('click', () => closeBrowser());
+    browser.addEventListener('cancel', e => { e.preventDefault(); closeBrowser(); });
+    browser.addEventListener('click', e => { if (e.target === browser) closeBrowser(); });
+    inp.addEventListener('focus', () => {
+      if (!browser.open) { inp.select(); show(''); }
+    });
     inp.addEventListener('input', () => show(inp.value));
     inp.addEventListener('blur', () => setTimeout(() => {
-      if (document.activeElement !== inp) { hide(); render(); }
+      if (!browser.open && document.activeElement !== inp) { hide(); render(); }
     }, 120));
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { e.preventDefault(); if (list().hidden) show(inp.value); else move(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
       else if (e.key === 'Enter') { e.preventDefault(); if (sel >= 0 && shown[sel]) choose(shown[sel].v); }
-      else if (e.key === 'Escape') { e.stopPropagation(); hide(); inp.blur(); }
+      else if (e.key === 'Escape' && !browser.open) { e.stopPropagation(); hide(); inp.blur(); }
     });
     bindOptions(list(), (i) => choose(shown[i].v));
     // A phone keyboard can shrink or shift the visible area after focus.
@@ -2275,7 +2356,7 @@ function randomCard() {
   openPrint(list[k], { list, index: k });
 }
 function onKey(e) {
-  if (UI.keys.isOpen() || $('#workshop').open) return;
+  if (UI.keys.isOpen() || $('#workshop').open || $('.pk-browser[open]')) return;
   if (Insp.open) {
     if (e.key === 'Escape') { e.preventDefault(); closeInspector(); }
     else if (e.key === 'Tab') trapFocus(e);
