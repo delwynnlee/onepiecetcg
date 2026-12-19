@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { decks, poolFor, validateDeck } from '../arena/decks.mjs';
 import { blankBook, readBook, openVoyage, decide, noteBattle, retire } from '../arena/logbook.mjs';
 import { trial, trialView, puzzles } from '../arena/trials.mjs';
-import { routes } from '../arena/voyage.mjs';
+import { routes, offers } from '../arena/voyage.mjs';
 import { home, draft, chart, logbook, port, report } from '../arena/navigation.mjs';
 
 const cards = Object.fromEntries(JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))).cards.map(c=>[c.id,c]));
@@ -120,4 +120,19 @@ test('attack pairs survive reloading, count once and never bridge turns or oppon
   assert.deepEqual(b.pairs,{[units[0].id+'|'+units[1].id]:1});
   assert.deepEqual(b.combos,{[units[1].id]:1});
   assert.match(logbook(b,cards),/Favorite attack pairs/);
+});
+
+test('each draft gallery exposes its own five cards in offer order without changing the picks', () => {
+  const b = blankBook();
+  openVoyage(b,false,24);
+  decide(b,{type:'leader',index:0},cards);
+  for (let i=0;i<10;i++) {
+    const before = structuredClone(b.free);
+    const html = draft(b.free,cards);
+    const packs = html.split('<article').slice(1);
+    const ids = packs.map(pack => Array.from(pack.matchAll(/data-exp="info" data-id="([^"]+)" aria-label="Inspect /g), m=>m[1]));
+    assert.deepEqual(ids,offers(b.free,cards).map(o=>o.ids));
+    assert.deepEqual(b.free,before);
+    decide(b,{type:'pick',index:i%3},cards);
+  }
 });

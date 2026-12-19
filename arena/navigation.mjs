@@ -129,12 +129,13 @@ export function leaders(run,cards) {
 }
 
 function cardList(ids,cards) {
-  return `<div class="crew-list">${ids.map(id => {
+  return `<div class="crew-list" data-size="${ids.length}">${ids.map(id => {
     const c=cards[id];
     const note = c.fx?.includes('[When Attacking]')?'Attack effect':c.fx?.split(']')[0].replace('[','').slice(0,17);
-    return `<button data-exp="info" data-id="${id}">
+    const stats = [c.k==='L'?'Leader':'Cost '+c.cost,c.pow!=null && c.pow+' power',c.ctr && '+'+c.ctr+' Counter'].filter(Boolean).join(' · ');
+    return `<button data-exp="info" data-id="${id}" aria-label="Inspect ${esc(c.n)} · ${stats}${note?' · '+esc(note):''}">
       ${art(c)}<span><strong>${esc(c.n)}</strong>
-      <small>${c.k==='L'?'Leader':'Cost '+c.cost}${c.pow!=null?' · '+c.pow+' power':''}${c.ctr?' · +'+c.ctr:''}</small>
+      <small>${stats}</small>
       ${note ? '<em>'+esc(note)+'</em>':''}</span></button>`;
   }).join('')}</div>`;
 }
@@ -158,9 +159,9 @@ export function manifest(run,cards) {
 
 export function draft(run,cards) {
   const ids = crewIds(run), n=run.picks.length;
-  return `${heading(run, 'Draft · '+(n+1)+' / 10', 'Recruit your crew', leader(run.leader,cards)+' · Choose one pack. Select any card to inspect its abilities.')}
+  return `${heading(run, 'Draft · '+(n+1)+' / 10', 'Recruit your crew', leader(run.leader,cards)+' · Inspect cards, then choose one pack.')}
     ${deckStats(ids,cards)}
-    <div class="destinations">${offers(run,cards).map((pack,i) => {
+    <div class="destinations draft-packs">${offers(run,cards).map((pack,i) => {
       const together = [...ids,...pack.ids].map(id=>cards[id]);
       const sync = together.some(c=>c.fx?.includes('[When Attacking]')) && together.some(c=>c.fx?.includes('rested DON!!'));
       const cheap = together.filter(c=>c.k==='C' && c.cost<=2).length;
@@ -177,15 +178,15 @@ export function chart(run,cards) {
   const next = waiting ? [run.encounter] : routes(run,cards);
   return `${heading(run, 'Sea '+roman[i]+' · Battle '+(run.wins+1)+' / 6',seas[i], desc[i])}
     <div class="plot">
-      <div class="world">${atlas(run)}</div>
       <div class="landings">${next.map((r,i)=>`<article class="portfolio landing">
-        <div><button data-exp="info" data-id="${r.deck.leader}">${art(cards[r.deck.leader])}</button>
-          <div><span class="overline">${r.boss?'Boss battle':'Passage '+(i+1)}</span>
-          <h2>${r.name}</h2><small>${leader(r.deck.leader,cards)} · ${esc(r.deck.style)}</small></div></div>
+        <span class="overline">${r.boss?'Boss battle':'Passage '+(i+1)}</span>
+        <button data-exp="info" data-id="${r.deck.leader}" aria-label="Inspect ${leader(r.deck.leader,cards)}">${art(cards[r.deck.leader])}</button>
+        <h2>${r.name}</h2><small>${leader(r.deck.leader,cards)} · ${esc(r.deck.style)}</small>
         <p class="rival-quote">${taunts[r.rival]}</p><p>${r.description}</p>
         <small>${r.reward}</small>
         <button class="gold" data-exp="${waiting?'launch':'sail'}" data-i="${i}">${waiting?'Resume battle':r.boss?'Challenge boss':'Sail this route'} ${mark('arrow')}</button>
       </article>`).join('')}</div>
+      <div class="world">${atlas(run)}</div>
     </div>`;
 }
 

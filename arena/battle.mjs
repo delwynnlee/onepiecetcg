@@ -99,7 +99,38 @@ export function installBattle(root, state, onMove, modal) {
     get('.drop-zone')?.classList.remove('drop-zone');
     drag = null;
   }
+  // Read a printed card without covering the target or intercepting a drag.
+  // Only use the face already visible in the row, including alternate prints.
+  let lens, timer;
+  function dismissLens() {
+    clearTimeout(timer);
+    lens?.remove();
+    lens = null;
+  }
+  root.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse' || event.buttons || !document.documentElement.hasAttribute('data-sea')) return;
+    const tile = event.target.closest('.match .piece, .pack [data-exp=info]');
+    if (!tile || tile.contains(event.relatedTarget) || chosen || drag) return;
+    dismissLens();
+    timer = setTimeout(() => {
+      const face = tile.querySelector('.art img:not([hidden])');
+      if (!face?.naturalWidth || !tile.matches(':hover') || document.querySelector('dialog[open]')) return;
+      lens = face.cloneNode();
+      lens.className = 'card-lens';
+      lens.style[event.clientX < innerWidth/2 ? 'right' : 'left'] = '2vw';
+      document.body.append(lens);
+    }, 300);
+  });
+  root.addEventListener('pointerout', event => {
+    const tile = event.target.closest('.piece, [data-exp=info]');
+    if (tile && !tile.contains(event.relatedTarget)) dismissLens();
+  });
+  root.addEventListener('pointerdown', dismissLens);
+  document.addEventListener('keydown', dismissLens);
+  window.addEventListener('scroll', dismissLens, true);
+  window.addEventListener('blur', dismissLens);
   function update() {
+    dismissLens();
     cancelDrag();
     clearSelection();
     if (root.dataset.view) return;
