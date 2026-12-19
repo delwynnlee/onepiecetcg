@@ -1,6 +1,10 @@
-import { decks, validateDeck } from './decks.mjs';
-import { create, legal, apply } from './engine.mjs';
-import { choose } from './ai.mjs';
+import { decks, validateDeck, poolFor } from './decks.mjs';
+import { legal, apply } from './engine.mjs';
+import { think, simulateBatch } from './think.mjs';
+import { version, restore, actionOf, fork } from './replay.mjs';
+import { installBattle, battleDelay } from './battle.mjs';
+import { mountVoyage } from './expedition.mjs';
+import { loadPracticeDeck, preferredPrints } from '../workshop.mjs';
 import { basics, lastStep } from './basics.mjs';
 import { glossary } from './glossary.mjs';
 import { combat } from './combat.mjs';
@@ -13,16 +17,24 @@ const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const key = 'logpose.arena.v1';
 let cards, pair = [decks[0], decks[3]], hard = true, seat = 0, saved, history = [];
 let game, record, playback, timer, draft, editing, results;
+let voyage, onBattleChange, alternate;
+let scheduleId = 0;
 let moves = [];
 let lesson = null;
 UI.menu.mount($('#themeBtn'));
+installBattle(root, () => ({ game, cards, moves: game?.actor === 0 && !lesson ? moves : [] }), advance, modal);
 document.addEventListener('error', e => {
   if (e.target.matches?.('.art img')) e.target.hidden = true;
 }, true);
 
-function restoreDeck({ id, cards: entries }) {
+function restoreDeck(deck) {
+  const { id, cards: entries, workshopName } = deck;
   const d = decks.find(d => d.id === id);
   validateDeck({ leader: d.leader, cards: entries }, cards);
+  if (typeof workshopName === 'string' && workshopName) {
+    return { ...d, workshopName, name: workshopName, custom: true, cards: entries,
+      preferred: preferredPrints(deck, cards) };
+  }
   const custom = JSON.stringify(entries) !== JSON.stringify(d.cards);
   return { ...d, custom, cards: entries };
 }
@@ -36,8 +48,19 @@ function persist() {
   catch { /* Storage can be disabled. Keep playing in memory. */ }
 }
 
-function modal(title, html) {
+function stopTimer() {
   clearTimeout(timer);
+  scheduleId++; // Discard replies already in flight from the worker.
+}
+
+function exitMatch() {
+  stopTimer();
+  game = playback = record = lesson = alternate = onBattleChange = null;
+  moves = [];
+}
+
+function modal(title, html) {
+  stopTimer();
   $('#panel').innerHTML = `<div class="line dialog-head"><h2 id="title">${esc(title)}</h2>
     <button class="icon-btn" aria-label="Close" data-act="close">${icon('close')}</button></div>${html}`;
   if (!dialog.open) dialog.showModal();
@@ -47,9 +70,7 @@ dialog.addEventListener('close', schedule);
 dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
 function learn(step = 0, answer) {
-  clearTimeout(timer);
-  game = record = playback = lesson = null;
-  moves = [];
+  exitMatch();
   const path = window.history.state?.tutorialPath;
   if (!Number.isInteger(step) || step < 0 || step > lastStep) step = 0;
   window.history.replaceState({ step, answer, tutorialPath: path }, '', location.href);
@@ -63,7 +84,7 @@ function learn(step = 0, answer) {
 
 function showLesson(path, move) {
   const before = game;
-  clearTimeout(timer);
+  stopTimer();
   playback = null;
   lesson = tutorial(cards, path);
   game = lesson.game;
@@ -86,14 +107,30 @@ function showLesson(path, move) {
   if (move) combat(root, before, game, move);
 }
 
-function leaveLesson() {
+function arenaLocation() {
   lesson = null;
+  delete root.dataset.view;
   document.title = 'Arena · Log Pose';
-  if (location.hash === '#tutorial') window.history.replaceState(null, '', location.pathname + location.search);
+  $('.top .nav [aria-current]')?.removeAttribute('aria-current');
+  $('.top .nav a[href="./"]').setAttribute('aria-current', 'page');
+  if (location.hash) window.history.replaceState(null, '', location.pathname + location.search);
 }
 
 function route() {
   if (dialog.open) dialog.close();
+  exitMatch();
+  if (voyage.route()) return;
+  if (location.hash.startsWith('#deck=')) {
+    try {
+      pair[0] = restoreDeck(loadPracticeDeck(decodeURIComponent(location.hash.slice(6)), cards));
+      seat = 0;
+      update();
+    } catch (err) {
+      showLobby(true);
+      modal('Deck unavailable', `<p>${esc(err.message)}</p>`);
+    }
+    return;
+  }
   if (location.hash !== '#tutorial') return showLobby(true);
   const { step, answer, tutorialPath } = window.history.state || {};
   if (step == null && Array.isArray(tutorialPath)) showLesson(tutorialPath);
@@ -101,10 +138,8 @@ function route() {
 }
 
 function showLobby(reset = false) {
-  leaveLesson();
-  clearTimeout(timer);
-  game = playback = record = null;
-  moves = [];
+  arenaLocation();
+  exitMatch();
   root.innerHTML = lobby(cards, pair, seat, hard, saved);
   if (results) $('#simulation').innerHTML = summary(pair, results, cards);
   if (reset) window.scrollTo(0,0);
@@ -114,11 +149,13 @@ function update() {
   persist();
   showLobby();
 }
-function edit(i) {
+function edit(i, reset = false) {
   editing = i;
-  const d = pair[i], base = decks.find(b => b.id === d.id);
+  const d = reset ? decks.find(b => b.id === pair[i].id) : pair[i];
   const counts = Object.fromEntries(d.cards.map(([n,id]) => [id,n]));
-  draft = { ...base, cards: base.cards.map(([,id]) => [counts[id] || 0, id]) };
+  const ids = poolFor(d.leader, cards).sort((a,b) =>
+    Number(!counts[a]) - Number(!counts[b]) || cards[a].cost - cards[b].cost);
+  draft = { ...d, cards: ids.map(id => [counts[id] || 0, id]) };
   modal(d.name, deckList(cards, draft));
   updateCounts();
 }
@@ -135,62 +172,94 @@ function updateCounts() {
   $('[data-act=save]').disabled = count !== 50;
 }
 
-// Reconstruct from deck snapshots and indices, never trusting stored actions
-// or game state. Record both AI and human moves so AI updates don't affect replays.
-function restore(r, frames) {
-  const g = create(r.pair, cards, r.seed);
-  frames?.push(structuredClone(g));
-  for (const i of r.actions) {
-    const move = legal(g, cards)[i];
-    if (!move) throw new Error('Incompatible replay');
-    apply(g, cards, move);
-    frames?.push(structuredClone(g));
-  }
-  return g;
-}
 function fresh(list = pair, difficulty = hard, s = seed()) {
   return { pair: list.slice(), hard: difficulty, seed: s, actions: [] };
 }
+
+function begin(snapshot) {
+  exitMatch();
+  game = snapshot.game;
+  record = snapshot.record;
+  window.scrollTo(0,0);
+}
+
 function start(r) {
   if (saved && saved !== r && !confirm('Replace your unfinished game with a new one?')) return;
-  record = saved = r;
-  playback = null;
-  game = restore(r);
+  begin(restore(r, cards));
+  arenaLocation();
+  saved = record;
   persist();
-  window.scrollTo(0,0);
   render();
 }
+
+function practice(deck) {
+  start(fresh([deck, pair[1]]));
+}
+
+function playBattle(r, onChange) {
+  try {
+    begin(restore(r, cards));
+  } catch {
+    root.innerHTML = `<h1>Battle unavailable</h1><p>This recording can’t be resumed. Your voyage is still saved.</p>
+      <a class="pill" href="${r?.daily ? '#daily' : '#voyage'}">Return to chart</a>`;
+    return;
+  }
+  onBattleChange = onChange;
+  render();
+}
+
+function whatIf(source, before) {
+  let next;
+  try { next = fork(source, cards, before); }
+  catch {
+    modal('What if?', '<p>No compatible decision is available for this match.</p>');
+    return;
+  }
+  begin({ game: next.game, record: next.branch });
+  alternate = next;
+  render();
+}
+
 function advance(i) {
+  if (!game || lesson || playback || !moves[i]) return;
   const before = structuredClone(game);
   const move = moves[i];
+  const action = actionOf(move);
   apply(game, cards, move);
-  record.actions.push(i);
+  record.actions.push(action);
   if (game.phase === 'over') {
-    saved = null;
-    history.unshift({ ...record, winner: game.winner, turn: game.turn, time: Date.now() });
-    history.length = Math.min(50, history.length);
+    Object.assign(record, { winner: game.winner, turn: game.turn, time: Date.now() });
+    if (!onBattleChange && !alternate) {
+      saved = null;
+      history.unshift(record);
+      history.length = Math.min(50, history.length);
+    }
     window.scrollTo(0,0);
   }
-  persist();
+  // Save the decision before drawing the effects. A practice branch is
+  // disposable and must never touch either persistent game.
+  if (onBattleChange) onBattleChange(record, game, before);
+  else if (!alternate) persist();
   render();
   combat(root, before, game, move);
 }
 
-function simulate(r) {
-  const g = create(r.pair, cards, r.seed);
-  while (g.phase !== 'over') {
-    const options = legal(g, cards);
-    const move = choose(g, cards, options, r.hard);
-    apply(g, cards, move);
-    r.actions.push(options.indexOf(move));
-  }
-  return { ...r, winner: g.winner, turn: g.turn };
-}
-function batch() {
+async function simulate(count) {
+  const area = $('#simulation');
   const base = seed() >>> 1;
-  results = Array.from({length: 100}, (_,i) => simulate(fresh(pair, hard, base+i)));
-  $('#simulation').innerHTML = summary(pair, results, cards);
-  $('#simulation').scrollIntoView({block:'nearest'});
+  area.innerHTML = `<p role="status">Simulating ${count === 1 ? 'battle' : '100 battles'}…</p>`;
+  const busy = area.firstChild;
+  const entries = Array.from({length: count}, (_,i) => fresh(pair, hard, base+i));
+  try {
+    const list = await simulateBatch(entries, cards);
+    if (!busy.isConnected) return;
+    if (count === 1) return watch(list[0]);
+    results = list;
+    area.innerHTML = summary(pair, results, cards);
+    area.scrollIntoView({block:'nearest'});
+  } catch {
+    if (busy.isConnected) area.textContent = 'Simulation interrupted. Try again.';
+  }
 }
 
 function download(name, type, text) {
@@ -203,10 +272,9 @@ function download(name, type, text) {
 
 function watch(r) {
   const frames = [];
-  try { restore(r, frames); }
+  try { begin(restore(r, cards, frames)); }
   catch { modal('Replay unavailable', '<p>This recording is incompatible with this version of Arena.</p>'); return; }
-  leaveLesson();
-  record = r;
+  if (location.hash !== '#logbook') arenaLocation();
   playback = { frames, index: 0, last: frames.length - 1, playing: true, speed: 1 };
   window.scrollTo(0,0);
   seek(0, true);
@@ -219,23 +287,78 @@ function seek(i, play = false) {
   render();
   if (playback.index === prev + 1) {
     const before = playback.frames[prev];
-    combat(root, before, game, legal(before, cards)[record.actions[prev]]);
+    combat(root, before, game, record.actions[prev]);
   }
 }
 function schedule() {
-  clearTimeout(timer);
+  stopTimer();
   if (!game || lesson || dialog.open) return;
   if (playback) {
-    if (playback.playing) timer = setTimeout(() => seek(playback.index+1, true), 1050 / playback.speed);
+    if (playback.playing) timer = setTimeout(() => seek(playback.index+1, true), battleDelay(1050) / playback.speed);
   } else if (game.actor === 1 && moves.length) {
-    timer = setTimeout(() => advance(moves.indexOf(choose(game, cards, moves, record.hard))), game.attackEffect ? 1800 : 800);
+    const id = scheduleId;
+    timer = setTimeout(async () => {
+      try {
+        const index = await think(game, cards, record.hard, record.rival);
+        if (scheduleId === id) advance(index);
+      } catch {
+        if (scheduleId === id) modal('Opponent paused', '<p>Close to retry this move.</p>');
+      }
+    }, battleDelay(game.attackEffect ? 1800 : 800));
   }
 }
+
+const whatIfButton = '<button class="pill pill-solid" data-act="what-if">What if?</button>';
+function matchControls() {
+  const logbook = location.hash === '#logbook';
+  const exit = logbook ? 'logbook' : 'lobby';
+  const label = logbook ? 'Captain’s log' : 'Lobby';
+  const back = `<button class="plain" data-act="${exit}">${icon('back')} ${label}</button>`;
+  const leave = `<button class="pill" data-act="${exit}">${label}</button>`;
+  const rival = typeof record.rival === 'string'
+    ? 'The ' + record.rival.charAt(0).toUpperCase() + record.rival.slice(1) : undefined;
+  if (onBattleChange) {
+    const chart = record.daily ? '#daily' : '#voyage';
+    return {
+      rival, back: `<a class="plain" href="${chart}">${icon('back')} Chart</a>`,
+      finish: `<a class="pill pill-solid" href="${chart}">Return to chart</a>`,
+    };
+  }
+  if (alternate) {
+    const a = alternate, original = a.originalResult;
+    const result = (turn, winner, life) => `${winner ? 'Loss' : 'Win'} · Turn ${turn} · Life ${life.join('–')}`;
+    const rewind = '<button class="pill" data-act="rewind">Retry decision</button>';
+    const earlier = a.earlier ? '<button class="pill" data-act="earlier">Go earlier</button>' : '';
+    const atChoice = record.actions.length === a.index;
+    return {
+      back, rival, title: game.winner ? 'Practice loss' : 'Practice win',
+      banner: game.phase === 'over' ? '' : `<div class="save line">
+        <span><b>What if? · Turn ${a.turn}</b><br>Original move · ${esc(a.previous)}
+          <br><small>Practice only. The original result stays on file.</small></span>
+        ${atChoice ? '' : rewind}${earlier}</div>`,
+      finish: `<p>Original · ${result(original.turn, original.winner, original.life)}<br>
+        Practice · ${result(game.turn, game.winner, game.players.map(p => p.life.length))}</p>
+        ${rewind}${earlier}${leave}`,
+    };
+  }
+  if (playback) return {
+    back, rival,
+    banner: game.phase === 'over' ? '' : `<div class="save line">
+      <span>Play a turning point from this battle.</span>${whatIfButton}</div>`,
+    finish: `${whatIfButton} <button class="pill" data-act="replay">Watch again</button> ${leave}`,
+  };
+  return {
+    finish: `${whatIfButton} <button class="pill" data-act="rematch">Rematch</button>
+      <button class="pill" data-act="replay">Watch replay</button>
+      <button class="pill" data-act="lobby">Change decks</button>`,
+  };
+}
+
 function render() {
   moves = playback ? [] : legal(game, cards);
   const opened = [...root.querySelectorAll('.match details')].map(d => d.open);
   const offsets = [...root.querySelectorAll('.row')].map(el => el.scrollLeft);
-  root.innerHTML = table(game, cards, record.pair, game.actor === 0 ? moves : [], playback);
+  root.innerHTML = table(game, cards, record.pair, game.actor === 0 ? moves : [], playback, matchControls());
   root.querySelectorAll('details').forEach((d,i) => d.open = !!opened[i]);
   root.querySelectorAll('.row').forEach((row,i) => row.scrollLeft = offsets[i] || 0);
   schedule();
@@ -244,7 +367,7 @@ root.addEventListener('input', e => {
   if (e.target.id !== 'seek') return;
   // Retain the slider during a drag.
   playback.playing = false;
-  clearTimeout(timer);
+  stopTimer();
   e.target.nextElementSibling.textContent = e.target.value + '/' + playback.last;
 });
 root.addEventListener('change', e => {
@@ -256,6 +379,7 @@ document.addEventListener('click', e => {
   if (!button || !cards) return;
   e.preventDefault();
   const {act, ref} = button.dataset, i = +button.dataset.n;
+  if (!game && ['card','log','trash','move','replay','undo','restart'].includes(act)) return;
   switch (act) {
     case 'close': dialog.close(); break;
     case 'glossary': modal('Game terms', glossary()); break;
@@ -281,10 +405,7 @@ document.addEventListener('click', e => {
       draft.cards[i][0] += act === 'plus' ? 1 : -1;
       updateCounts();
       break;
-    case 'reset':
-      draft = structuredClone(decks.find(d => d.id === draft.id));
-      updateCounts();
-      break;
+    case 'reset': edit(editing, true); break;
     case 'save':
       draft.cards = draft.cards.filter(([n]) => n);
       pair[editing] = restoreDeck(draft);
@@ -293,8 +414,8 @@ document.addEventListener('click', e => {
       break;
     case 'play': start(fresh()); break;
     case 'resume': start(saved); break;
-    case 'watch': watch(simulate(fresh())); break;
-    case 'simulate': batch(); break;
+    case 'watch': simulate(1); break;
+    case 'simulate': simulate(100); break;
     case 'sample': watch(results[i]); break;
     case 'journal': modal('Match history', historyList(history)); break;
     case 'history': dialog.close(); watch(history[i]); break;
@@ -309,7 +430,7 @@ document.addEventListener('click', e => {
       break;
     case 'json': {
       const actions = playback ? record.actions.slice(0, playback.index) : record.actions;
-      const data = { seed: record.seed, pair: record.pair, hard: record.hard, winner: game.winner,
+      const data = { version: record.version, seed: record.seed, pair: record.pair, hard: record.hard, rival: record.rival, winner: game.winner,
         turn: game.turn, actions, log: game.log };
       download(`arena-${record.seed}.json`, 'application/json', JSON.stringify(data, null, 2));
       break;
@@ -338,6 +459,10 @@ document.addEventListener('click', e => {
       break;
     case 'rematch': start(fresh(record.pair, record.hard)); break;
     case 'replay': watch(record); break;
+    case 'what-if': whatIf(record); break;
+    case 'rewind': whatIf(alternate.original, alternate.index + 1); break;
+    case 'earlier': whatIf(alternate.original, alternate.index); break;
+    case 'logbook': route(); break;
     case 'next': seek(playback.index+1); break;
     case 'prev': seek(playback.index-1); break;
     case 'toggle': seek(playback.index === playback.last ? 0 : playback.index, !playback.playing); break;
@@ -358,13 +483,17 @@ async function init() {
       pair = restorePair(state.pair).map((deck,i) => !state.deckVersion && !state.pair[i].custom
         ? decks.find(d => d.id === deck.id) : deck);
       hard = !!state.hard;
-      history = state.history.map(r => ({ ...r, pair: restorePair(r.pair) }));
+      for (const r of state.history || []) {
+        try { history.push({ ...r, pair: restorePair(r.pair) }); }
+        catch { /* One unavailable deck should not block the rest of the history. */ }
+      }
       if (state.saved) {
         const r = { ...state.saved, pair: restorePair(state.saved.pair) };
-        if (restore(r).phase !== 'over') saved = r;
+        if (restore(r, cards).game.phase !== 'over') saved = r;
       }
     }
   } catch { /* Invalid or unavailable local data should never prevent a new game. */ }
+  voyage = mountVoyage({root, cards, modal, playBattle, watch, whatIf, practice});
   window.addEventListener('hashchange', route);
   route();
 }

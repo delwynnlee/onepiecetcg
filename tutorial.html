@@ -189,13 +189,20 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
   .brand { font-size: 20px; gap: 5px; }
   .top .back, .top .arena { font-size: 15px; }
 }
+@media (max-width: 550px) {
+  .top { gap: 9px; }
+  .top .back span { display: none; }
+  .top .back, .top .arena { font-size: 14px; }
+}
+@media (max-width: 375px) { .top { gap: 6px; } .top .brand { font-size: 16px; } }
 </style>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
 <header class="top">
   <a href="./" class="brand">Log&nbsp;<b>Pose</b></a>
-  <a href="./" class="back" aria-label="Browse cards"><span aria-hidden="true">← Browse&nbsp;</span>Cards</a>
+  <a href="./#cards" class="back" aria-label="Browse cards"><span aria-hidden="true">← Browse&nbsp;</span>Cards</a>
+  <a href="arena/#voyage" class="arena">Voyage</a>
   <a href="arena/" class="arena">Arena</a>
   <button class="icon-btn ui-menu-btn" id="themeBtn" aria-label="Appearance"></button>
 </header>
@@ -207,6 +214,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
       <p>Get your opponent down to zero Life, then deal one more damage to their Leader to win. You also win if their main deck runs out.</p>
       <div class="cta">
         <a href="arena/#tutorial" class="pill pill-solid">Play tutorial <span aria-hidden="true">→</span></a>
+        <a href="arena/#basics" class="pill">Explore a card <span aria-hidden="true">→</span></a>
         <a href="#cards" class="pill">Read the guide <span aria-hidden="true">↓</span></a>
         <a href="https://www.youtube.com/watch?v=s8s7vSSb8Tk" class="video">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path fill="currentColor" d="M10 7.5v9l7-4.5z"/></svg>

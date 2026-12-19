@@ -1,3 +1,6 @@
+import { fleets } from './fleets.mjs';
+import { implemented } from './abilities.mjs';
+
 // Arena practice lists. Each pair is [copies, card number], excluding the Leader and DON!!
 export const decks = [
   {
@@ -66,10 +69,35 @@ export const decks = [
       [2, 'ST29-010'], [2, 'OP12-106'], [3, 'OP18-111'], [2, 'OP14-101'],
     ],
   },
+  ...fleets,
 ];
 
 const leaders = new Set(decks.map(deck => deck.leader));
-const pool = new Set(decks.flatMap(deck => deck.cards.map(([, id]) => id)));
+// Catalog imports can introduce new card text. Only exact simple templates
+// are automatically supported. Everything else requires an explicit rule.
+const simpleBlock = '[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)';
+const simpleRush = '[Rush] (This card can attack on the turn in which it is played.)';
+const stockIds = new Set(decks.slice(0,6).flatMap(deck => deck.cards.map(([, id]) => id)));
+function playable(c) {
+  if (!['C', 'E', 'S'].includes(c.k)) return false;
+  if (stockIds.has(c.id) || implemented.has(c.id)) return true;
+  return c.k === 'C' && Number.isInteger(c.pow) && Number.isInteger(c.cost) &&
+    (!c.fx || c.fx === simpleBlock || c.fx === simpleRush) && (!c.tr || c.tr === '[Trigger] Play this card.');
+}
+
+const catalogs = new WeakMap();
+export function poolFor(leader, cards) {
+  if (!leaders.has(leader) || cards[leader]?.k !== 'L') return [];
+  if (!catalogs.has(cards)) catalogs.set(cards, new Map());
+  const cache = catalogs.get(cards);
+  if (!cache.has(leader)) {
+    const ids = Object.values(cards).filter(c => cards[leader].col.includes(c.col) && playable(c) &&
+      (c.id !== 'ST04-017' || cards[leader].ty.includes('Animal Kingdom Pirates')))
+      .map(c => c.id);
+    cache.set(leader, ids);
+  }
+  return cache.get(leader).slice();
+}
 
 // Apply the same restrictions to built-in lists and user edits. Count by card
 // number, even if a list names the same card on more than one line.
@@ -80,8 +108,8 @@ export function validateDeck(deck, cards) {
   let total = 0;
   for (const [count, id] of deck.cards) {
     const card = cards[id];
-    if (!pool.has(id) || !['C', 'E', 'S'].includes(card?.k)) throw new Error(`${id} is outside the Arena card pool.`);
-    if (card.col !== leader.col) throw new Error(`${id} does not match your Leader’s color.`);
+    if (!card || !playable(card)) throw new Error(`${id} is outside the Arena card pool.`);
+    if (!leader.col.includes(card.col)) throw new Error(`${id} does not match your Leader’s color.`);
     if (!Number.isInteger(count) || count < 1) throw new Error(`Invalid copy count for ${id}.`);
     const copies = (counts.get(id) || 0) + count;
     if (copies > 4) throw new Error(`Use at most four copies of ${id}.`);
