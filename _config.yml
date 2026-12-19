@@ -1,0 +1,1 @@
+exclude: [tools, tests, README.md, .playtest-inbox, node_modules]

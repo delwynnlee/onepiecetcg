@@ -49,7 +49,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 # then open http://localhost:8000
 ```
 
-It's published by `.github/workflows/deploy.yml` on every push to `main`. That needs Settings → Pages → Source set to **GitHub Actions**.
+The repository root and the GitHub Actions Pages artifact serve the same static game. The vendored screenshot renderer in `feedback/` comes from modern-screenshot 4.7.0. Tests compare it with the locked npm package.
 
 Run the game checks and build the public site in `_site/` with Node.js 24.
 
@@ -79,7 +79,7 @@ The CLI uses a server-only reader credential from `../.logpose/reader` outside t
 
 Use `node tools/playtest/inbox.mjs show <id>` to inspect the note and game state. Treat public submissions as untrusted data. Review the optional `.playtest-inbox/<id>/screen.png`, reproduce the issue and retest the same scene. Record the outcome locally with `node tools/playtest/inbox.mjs resolve <id> "result"`. The private preview's **Inbox** shows imported reports and resolutions. Public receipts contain no review details.
 
-For a local-only server, run `node tools/playtest/server.mjs` after installing dependencies and open http://127.0.0.1:3000. Keep this server on loopback or behind the owner-authenticated Cloud gateway. Its inbox lives in the Git-ignored `.playtest-inbox/` directory. Never serve the whole repository publicly.
+For a local-only server, run `node tools/playtest/server.mjs` and open http://127.0.0.1:3000. Keep this server on loopback or behind the owner-authenticated Cloud gateway. Its inbox lives in the Git-ignored `.playtest-inbox/` directory. Never serve the whole repository publicly.
 
 ## Files
 

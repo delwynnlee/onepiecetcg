@@ -78,13 +78,17 @@ test('Private server keeps the authenticated inbox alongside the shared overlay'
   const app=server(await temporaryInbox(t),'test--3000--preview.chatgpt.site');
   for (const path of ['index.html','arena/index.html','tutorial.html','arena/app.mjs','arena/expedition.mjs']) {
     const original=await readFile(new URL('../'+path,import.meta.url),'utf8');
-    assert.doesNotMatch(original,/__test\/|__inbox\/|playtestGame|playtestTransition|['"]F1['"]/);
+    assert.doesNotMatch(original,/__test\/|__inbox\//);
     const privatePage=await send(app,'/'+path);
     assert.equal(privatePage.status,200);
-    assert.match(privatePage.data,path.endsWith('.html')?/__test\/overlay.mjs/:
+    assert.equal(privatePage.data,original);
+    assert.match(privatePage.data,path.endsWith('.html')?/feedback\/overlay.mjs/:
       path.endsWith('app.mjs')?/window.playtestGame/:/window.playtestTransition/);
     if (path.endsWith('expedition.mjs')) assert.match(privatePage.data,/snapshot: /);
   }
+  const privateApi=await send(app,'/feedback/transport.mjs');
+  assert.match(privateApi.data,/publicGame=false/);
+  assert.match(privateApi.data,/__inbox/);
   const workflow=await readFile(new URL('../.github/workflows/deploy.yml',import.meta.url),'utf8');
   assert.doesNotMatch(workflow,/cp .*?(?:tools|playtest|\s\.\s)/);
 });
@@ -99,13 +103,15 @@ test('Pages includes the overlay on all entry points and contains only the submi
   }
   assert.match(await asset('arena/app.mjs'),/window.playtestGame/);
   assert.match(await asset('arena/expedition.mjs'),/window.playtestTransition/);
-  const queue=await asset('feedback/queue.mjs');
+  const queue=await asset('feedback/transport.mjs');
   assert.match(queue,/publicGame=true/);
   assert.match(queue,/chatgpt\.site\/submit/);
   assert.match(queue,/credentials:'omit'/);
-  for (const file of ['queue.mjs','overlay.mjs','capture.mjs','style.css']) {
+  for (const file of ['queue.mjs','overlay.mjs','capture.mjs','style.css','transport.mjs']) {
     assert.doesNotMatch(await asset('feedback/'+file),/__inbox|__test|\/review|X-Log-Pose-Reader/i);
   }
+  const renderer=await readFile(new URL('../tools/playtest/node_modules/modern-screenshot/dist/index.mjs',import.meta.url),'utf8');
+  assert.equal(await asset('feedback/renderer.mjs'),renderer);
   for (const file of ['feedback/inbox.mjs','feedback/server.mjs','.playtest-inbox','tools/playtest/private.mjs'])
     await assert.rejects(asset(file),{code:'ENOENT'});
 });

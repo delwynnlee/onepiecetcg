@@ -1,4 +1,3 @@
-import { instrument } from './build.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, join } from 'node:path';
@@ -9,19 +8,12 @@ const here = fileURLToPath(new URL('.',import.meta.url));
 const root = resolve(here,'../..');
 const types = {'.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript',
   '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.json':'application/json'};
-const special = new Map([
-  ['/__test/overlay.mjs','overlay.mjs'], ['/__test/style.css','style.css'],
-  ['/__test/capture.mjs','capture.mjs'], ['/__test/queue.mjs','queue.mjs'],
-  ['/__test/renderer.mjs','node_modules/modern-screenshot/dist/index.mjs']
-]);
-
-// Serve only game assets and the private client's explicit entry points.
+// The private preview substitutes only the submission and review transport.
+// All other client files match the GitHub Pages version.
 async function asset(path) {
   if (path === '/' || path === '/arena/') path += 'index.html';
-  const extra = special.get(path);
-  if (!extra && !/^\/(?:index\.html|tutorial\.html|ui\.js|theme\.css|workshop\.(?:css|mjs)|data\/cards\.json|(?:arena|img)\/[\w-]+\.(?:html|css|mjs|png|svg|webp))$/.test(path)) return;
-  let data = await readFile(extra ? join(here,extra) : join(root,path));
-  data=await instrument(path,data,'/__test/');
+  if (!/^\/(?:index\.html|tutorial\.html|ui\.js|theme\.css|workshop\.(?:css|mjs)|data\/cards\.json|(?:arena|img|feedback)\/[\w-]+\.(?:html|css|mjs|png|svg|webp))$/.test(path)) return;
+  const data=await readFile(path==='/feedback/transport.mjs' ? join(here,'private.mjs') : join(root,path));
   return { data, type:types[extname(path)] };
 }
 
