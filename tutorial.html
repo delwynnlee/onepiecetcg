@@ -93,9 +93,18 @@ section > :last-child { margin-bottom: 0; }
 .example { display: grid; grid-template-columns: 26% 1fr; gap: 6%; align-items: center; margin-top: 25px; }
 .example p { color: var(--muted); margin-bottom: 12px; }
 .example a { font-size: 16px; font-weight: 600; }
-.sample { display: grid; place-items: center; position: relative; }
-.sample img { position: absolute; inset: 0; }
-.sample span { font: 700 17px var(--serif); text-align: center; padding: 6px; }
+.sample { display: grid; place-items: center; position: relative; width: 100%; container-type: inline-size; }
+.sample img { position: absolute; inset: 0; background: var(--raised); }
+.sample-face {
+  position: absolute; inset: 4%; border: 1px solid var(--line-strong); border-radius: 4%;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  font: 600 9cqi/1.2 var(--sans); background: linear-gradient(var(--accent-soft),transparent 65%);
+}
+.sample-face b { font: 700 11cqi/1.12 var(--serif); text-align: center; padding-inline: 4%; }
+.sample-face small { font-size: 8cqi; letter-spacing: .07em; text-transform: uppercase; }
+.sample-face span { display: flex; justify-content: space-between; width: 86%; border-top: 1px solid var(--line); padding-top: 3%; }
+.sample-face strong { color: var(--accent); }
+#retry-art { display: block; margin-top: 10px; }
 .sample.don, .token { background: repeating-conic-gradient(#25272b 0 3deg, #15171c 3deg 8deg); color: #fff5d9; }
 .sample.don span { font: italic 900 clamp(19px, 3vw, 32px)/1.3 var(--serif); }
 ol { margin: 0; padding-left: 1.5em; }
@@ -181,7 +190,7 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
 }
 @media (max-width: 480px) {
   .example { grid-template-columns: 1fr; }
-  .sample { width: 146px; margin: auto; }
+  .sample { width: min(176px,100%); margin: auto; }
   .cta { gap: 5px 14px; }
   .pill { padding: 0 14px; }
   .math label { display: flex; flex-direction: column; min-width: 0; }
@@ -264,11 +273,12 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding: 22px 0 ca
             <button class="chip" aria-pressed="false">DON!!</button>
           </div>
           <div class="example" aria-live="polite">
-            <div class="sample"><span>Leader</span><img src="https://static.dotgg.gg/onepiece/card/ST01-001.webp" alt="Monkey.D.Luffy, ST01-001" loading="lazy" referrerpolicy="no-referrer"></div>
+            <div class="sample" aria-hidden="true"></div>
             <div>
               <h3>Monkey.D.Luffy</h3>
               <p>Your Leader starts face up and can attack and use effects. Luffy’s power is 5,000 at the top right. His Life of 5 at the bottom right tells you how many Life cards to set out.</p>
               <a href="./#card=ST01-001">View ST01-001 →</a>
+              <button class="chip" id="retry-art" hidden>Retry card image</button>
             </div>
           </div>
         </div>
@@ -432,37 +442,71 @@ function choose(group, show) {
 
 const example = $('.example');
 const cards = [
-  ['ST01-001', $('.example h3').textContent, $('.example p').textContent],
-  ['ST01-009', 'Nefeltari Vivi', 'Play a Character from hand to join your crew. Vivi costs 2 DON!! at the top left and has 4,000 power. The +1,000 on her left edge is her Counter value if you use her from hand to defend instead.'],
-  ['ST01-014', 'Guard Point', 'Events are one-use effects. Check when you can use them. During the Counter Step, pay 1 DON!! for Guard Point to give your Leader or a Character +3,000 power for this battle. The Event goes to the trash.'],
-  ['ST01-017', 'Thousand Sunny', 'A Stage stays on the field to support your crew. This one costs 2 DON!!. During your Main Phase, turn it sideways to give a Straw Hat Crew Leader or Character +1,000 power for the turn.'],
+  ['ST01-001', $('.example h3').textContent, $('.example p').textContent, {Power:'5,000', Life:5}],
+  ['ST01-009', 'Nefeltari Vivi', 'Play a Character from hand to join your crew. Vivi costs 2 DON!! at the top left and has 4,000 power. The +1,000 on her left edge is her Counter value if you use her from hand to defend instead.',
+    {Cost:2, Power:'4,000', Counter:'+1,000'}],
+  ['ST01-014', 'Guard Point', 'Events are one-use effects. Check when you can use them. During the Counter Step, pay 1 DON!! for Guard Point to give your Leader or a Character +3,000 power for this battle. The Event goes to the trash.',
+    {Cost:1, Counter:'+3,000'}],
+  ['ST01-017', 'Thousand Sunny', 'A Stage stays on the field to support your crew. This one costs 2 DON!!. During your Main Phase, turn it sideways to give a Straw Hat Crew Leader or Character +1,000 power for the turn.',
+    {Cost:2, Boost:'+1,000'}],
   [null, 'DON!! cards', 'Your separate deck of ten DON!! supplies the resources to play cards and raise power. You move them into your cost area as the game goes on.']
 ];
-const sampleImage = $('.sample img');
+const sample = $('.sample');
+const retryArt = $('#retry-art');
 function hideBrokenImage(img) {
   img.addEventListener('error', () => { img.hidden = true; });
   img.addEventListener('load', () => { img.hidden = false; });
   if (img.complete && !img.naturalWidth) img.hidden = true;
 }
-document.querySelectorAll('.fan img, .sample img, .diagram img').forEach(hideBrokenImage);
-choose($('#types'), (button, i) => {
-  const [id, name, description] = cards[i];
+document.querySelectorAll('.fan img, .diagram img').forEach(hideBrokenImage);
+
+function sampleText(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+function showCard(button, i) {
+  const [id, name, description, stats] = cards[i];
   const link = example.querySelector('a');
   example.querySelector('h3').textContent = name;
   example.querySelector('p').textContent = description;
-  $('.sample').classList.toggle('don', !id);
-  $('.sample span').textContent = button.textContent;
-  sampleImage.hidden = true;
+  sample.classList.toggle('don', !id);
+  retryArt.hidden = true;
   link.hidden = !id;
-  if (id) {
-    sampleImage.alt = name + ', ' + id;
-    sampleImage.src = 'https://static.dotgg.gg/onepiece/card/' + id + '.webp';
-    link.href = './#card=' + id;
-    link.textContent = 'View ' + id + ' →';
-  } else {
-    sampleImage.removeAttribute('src');
+  if (!id) {
+    sample.replaceChildren(sampleText('span', 'DON!!'));
+    return;
   }
-});
+  link.href = './#card=' + id;
+  link.textContent = 'View ' + id + ' →';
+
+  // Keep the lesson readable while art loads or if the image host is unavailable.
+  const face = document.createElement('div');
+  face.className = 'sample-face';
+  face.append(sampleText('small', button.textContent), sampleText('b', name));
+  for (const [label, value] of Object.entries(stats)) {
+    const row = sampleText('span', label);
+    row.append(sampleText('strong', value));
+    face.append(row);
+  }
+  face.append(sampleText('small', id));
+
+  // A hidden lazy image can wait forever for visibility. Start each selected
+  // print immediately and isolate late load events from previous selections.
+  const image = new Image();
+  image.alt = '';
+  image.referrerPolicy = 'no-referrer';
+  image.loading = 'eager';
+  image.hidden = true;
+  image.onload = () => { image.hidden = false; };
+  image.onerror = () => { if (image.isConnected) retryArt.hidden = false; };
+  retryArt.onclick = () => showCard(button, i);
+  sample.replaceChildren(face, image);
+  image.src = 'https://static.dotgg.gg/onepiece/card/' + id + '.webp';
+}
+choose($('#types'), showCard);
+showCard($('#types button'), 0);
 
 function explainZone(button) {
   $('#zone').textContent = button.textContent + ' — ' + button.dataset.note;
